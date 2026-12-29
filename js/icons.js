@@ -44,6 +44,10 @@ const PATHS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   xLogo: '<path d="M17.5 3h3l-6.6 7.5L21.5 21h-6l-4.7-6.2L5.4 21h-3l7-8L2.2 3h6.2l4.2 5.6L17.5 3Zm-1.1 16.2h1.7L7.6 4.7H5.8l10.6 14.5Z"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10"/>',
+  brain: '<path d="M12 5a3 3 0 0 0-5.8-.9A3.5 3.5 0 0 0 4 9.5a3.5 3.5 0 0 0 .8 5.2A3 3 0 0 0 10 19h2V5Zm0 0a3 3 0 0 1 5.8-.9A3.5 3.5 0 0 1 20 9.5a3.5 3.5 0 0 1-.8 5.2A3 3 0 0 1 14 19h-2V5Z"/>',
+  external: '<path d="M14 5h5v5M10 14 19 5M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
 };
 
 export function icon(name, className = 'ico') {

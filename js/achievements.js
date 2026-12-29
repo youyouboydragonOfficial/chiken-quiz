@@ -78,10 +78,16 @@ export const ACHIEVEMENTS = [
     check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 12,
   },
   {
+    id: 'answer_300',
+    title: '知の大図書館',
+    desc: '累計300問に解答する',
+    check: (s) => s.stats.totalAnswered >= 300,
+  },
+  {
     id: 'genres_all',
-    title: '全18ジャンル踏破',
-    desc: '全18ジャンルで1問以上解答する',
-    check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 18,
+    title: '全20ジャンル踏破',
+    desc: '全20ジャンルで1問以上解答する',
+    check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 20,
   },
   {
     id: 'malware_expert',

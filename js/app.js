@@ -1,6 +1,7 @@
 import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js';
 import { ALL_QUESTIONS, QUESTION_MAP, getQuestionsByGenre } from '../data/questions.js';
 import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js';
+import { SITE_CONFIG } from '../data/config.js';
 import { icon } from './icons.js';
 import {
   HINT_COST_1,
@@ -17,8 +18,8 @@ import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './sh
 
 const MODE_LABELS = {
   standard: '通常10問',
-  study: 'じっくり解説',
-  speed: '早押しチャレンジ',
+  study: 'じっくり20問',
+  speed: '早押し20秒',
   daily: '今日の総合テスト',
   weak: '弱点復習',
 };
@@ -174,14 +175,16 @@ function updateHeaderStats() {
   if (heroAcc) {
     heroAcc.textContent = acc !== null ? `${acc}%` : '—';
   }
-  const weakDesc = document.getElementById('weak-mode-desc');
-  if (weakDesc) {
-    weakDesc.textContent = `誤答問題: ${state.wrongIds.length}問`;
+  const weakBadge = document.getElementById('weak-count-badge');
+  if (weakBadge) {
+    weakBadge.textContent = String(state.wrongIds.length);
   }
   const gCount = document.getElementById('stat-genre-count');
   if (gCount) gCount.textContent = `${GENRES.length}分野`;
   const qCount = document.getElementById('stat-question-count');
   if (qCount) qCount.textContent = `${ALL_QUESTIONS.length}問`;
+  const leadCount = document.getElementById('hero-lead-count');
+  if (leadCount) leadCount.textContent = `${ALL_QUESTIONS.length}問`;
 }
 
 function stopTimer() {
@@ -427,7 +430,7 @@ function buildQuestionPool(genreId, mode) {
   const seen = shuffle(pool.filter((q) => state.seenIds.includes(q.id)));
   const ordered = [...unseen, ...seen];
 
-  const count = mode === 'study' ? 16 : 10;
+  const count = mode === 'study' ? 20 : 10;
   return ordered.slice(0, count).map((q) => shuffleQuestionChoices(q));
 }
 
@@ -453,7 +456,7 @@ function startQuiz({ genreId, mode }) {
     : mode === 'daily'
       ? `今日の総合テスト（${getTodayKey()}）`
       : genreId === 'mixed'
-        ? '全18ジャンル総合テスト'
+        ? `全${GENRES.length}ジャンル総合テスト`
         : GENRE_MAP[genreId]?.name || 'クイズ';
 
   session = {
@@ -577,6 +580,8 @@ function renderCurrentQuestion() {
   document.getElementById('hint-text-1').hidden = true;
   document.getElementById('hint-text-2').hidden = true;
   document.getElementById('hint-text-ad').hidden = true;
+  document.getElementById('hint-list').hidden = true;
+  document.getElementById('hint-toggle-btn').setAttribute('aria-expanded', 'false');
   document.getElementById('hint-panel').hidden = false;
 
   document.getElementById('feedback-panel').hidden = true;
@@ -1017,16 +1022,48 @@ function renderRecords() {
   }
 }
 
+function renderGoogleFormSlot() {
+  const container = document.getElementById('google-form-container');
+  const ghLink = document.getElementById('btn-github-issues');
+  if (ghLink && SITE_CONFIG.githubIssuesUrl) {
+    ghLink.href = SITE_CONFIG.githubIssuesUrl;
+  }
+  if (!container) return;
+  if (SITE_CONFIG.googleFormEmbedUrl && /^https:\/\/docs\.google\.com\/forms\//.test(SITE_CONFIG.googleFormEmbedUrl)) {
+    container.innerHTML = `
+      <iframe class="google-form-frame" src="${escapeHtml(SITE_CONFIG.googleFormEmbedUrl)}" title="お問い合わせフォーム（Google フォーム）" loading="lazy">読み込んでいます…</iframe>
+      ${SITE_CONFIG.googleFormLinkUrl ? `<p><a href="${escapeHtml(SITE_CONFIG.googleFormLinkUrl)}" target="_blank" rel="noopener noreferrer">フォームを別タブで開く</a></p>` : ''}
+    `;
+  } else {
+    container.innerHTML = `
+      <div class="google-form-setup">
+        <strong>Google フォーム埋め込み枠（未設定）</strong>
+        <p>Google フォームを作成して、<code>data/config.js</code> の <code>googleFormEmbedUrl</code> に埋め込みURLを1行貼るだけで、件数制限を気にせず使えるお問い合わせフォームが表示されます。</p>
+      </div>
+    `;
+  }
+}
+
 /* ---------- Events & Init ---------- */
 function bindEvents() {
   document.getElementById('header-coin-icon').innerHTML = icon('coin');
   document.getElementById('hero-play-icon').innerHTML = icon('play');
   document.getElementById('search-icon-slot').innerHTML = icon('search');
   document.getElementById('hint-bulb-icon').innerHTML = icon('bulb');
+  document.getElementById('hint-chevron-slot').innerHTML = icon('chevronDown');
   document.getElementById('quiz-exit-btn').innerHTML = `${icon('arrowLeft')}<span>一覧に戻る</span>`;
   document.getElementById('x-logo-slot').innerHTML = icon('xLogo');
   document.getElementById('mobile-menu-btn').innerHTML = icon('menu');
   document.getElementById('ad-modal-close').innerHTML = icon('x');
+  document.getElementById('contact-ext-icon').innerHTML = icon('external');
+
+  document.getElementById('hint-toggle-btn').addEventListener('click', () => {
+    const list = document.getElementById('hint-list');
+    const btn = document.getElementById('hint-toggle-btn');
+    const willOpen = list.hidden;
+    list.hidden = !willOpen;
+    btn.setAttribute('aria-expanded', String(willOpen));
+  });
 
   // Navigation buttons
   document.querySelectorAll('[data-nav]').forEach((btn) => {
@@ -1064,10 +1101,10 @@ function bindEvents() {
   });
 
   // Modes
-  document.querySelectorAll('#mode-grid .mode-btn').forEach((btn) => {
+  document.querySelectorAll('#mode-grid .pill-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       selectedMode = btn.dataset.mode;
-      document.querySelectorAll('#mode-grid .mode-btn').forEach((b) => b.classList.toggle('is-selected', b === btn));
+      document.querySelectorAll('#mode-grid .pill-btn').forEach((b) => b.classList.toggle('is-selected', b === btn));
       if (selectedMode === 'daily') {
         startQuiz({ genreId: 'mixed', mode: 'daily' });
       } else if (selectedMode === 'weak') {
@@ -1233,6 +1270,7 @@ function init() {
   applyTheme();
   updateSoundButton();
   bindEvents();
+  renderGoogleFormSlot();
   updateHeaderStats();
   renderHeroDailyQuestion();
   renderFieldTabs();

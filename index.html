@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>知験 CHIKEN | 18ジャンル・全288問の大規模知識クイズ</title>
-  <meta name="description" content="AI・生成AI、コンピュータウイルス種類当て、セキュリティ、科学、宇宙、歴史、地理、経済、日本語、日常雑学まで全18ジャンル288問を収録。ポイント消費の段階的ヒント・解説図鑑・X記録投稿対応の本格知識クイズメディア。">
-  <meta property="og:title" content="知験 CHIKEN | 大規模知識クイズ＆解説メディア">
-  <meta property="og:description" content="18ジャンル・全288問に挑戦。段階的ヒント機能・詳細な解説図鑑・Xへの記録投稿とPNG記録証カード生成に対応。">
+  <title>知験 CHIKEN | 全20ジャンル・大規模知識クイズ</title>
+  <meta name="description" content="AI・生成AI、マルウェア種類当て、セキュリティ、科学、宇宙、歴史、地理、経済、日本語、映画・アニメ、心理学まで全20ジャンル784問を収録。段階的ヒント・解説図鑑・X記録投稿対応の本格知識クイズメディア。">
+  <meta property="og:title" content="知験 CHIKEN | 全20ジャンル・大規模知識クイズ＆解説メディア">
+  <meta property="og:description" content="20ジャンル・全784問に挑戦。段階的ヒント・解説図鑑・Xへの記録投稿とPNG記録証生成に対応。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#1B4965">
@@ -32,7 +32,7 @@
         <button type="button" class="nav-link is-active" data-nav="home">クイズ一覧</button>
         <button type="button" class="nav-link" data-nav="encyclopedia">図鑑・解説</button>
         <button type="button" class="nav-link" data-nav="records">記録・実績</button>
-        <button type="button" class="nav-link" data-nav="about">当サイトについて</button>
+        <button type="button" class="nav-link" data-nav="about">サイトについて</button>
       </nav>
 
       <div class="header-actions">
@@ -49,10 +49,10 @@
     </div>
 
     <div class="mobile-drawer" id="mobile-drawer" hidden>
-      <button type="button" class="mobile-nav-link" data-nav="home">クイズ一覧（18ジャンル）</button>
+      <button type="button" class="mobile-nav-link" data-nav="home">クイズ一覧（20ジャンル）</button>
       <button type="button" class="mobile-nav-link" data-nav="encyclopedia">図鑑・解説ライブラリ</button>
       <button type="button" class="mobile-nav-link" data-nav="records">記録・実績・ポイント履歴</button>
-      <button type="button" class="mobile-nav-link" data-nav="about">当サイトについて・運営方針</button>
+      <button type="button" class="mobile-nav-link" data-nav="about">当サイトについて</button>
       <button type="button" class="mobile-nav-link" data-nav="privacy">プライバシーポリシー</button>
       <button type="button" class="mobile-nav-link" data-nav="contact">お問い合わせ</button>
     </div>
@@ -64,111 +64,91 @@
       <div class="hero-band">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <h1 class="hero-title">日々の疑問から専門知識まで、試して身につく総合クイズ。</h1>
-            <p class="hero-lead">AI・マルウェア種類当て・サイバーセキュリティから、科学・宇宙・歴史・経済・日本語・日常の知恵まで全18ジャンル・288問を収録。正解で貯めたポイントでヒントを段階的に解放し、解説図鑑で深く学べます。</p>
+            <h1 class="hero-title">試して、読んで、知識が定着する総合クイズ。</h1>
+            <p class="hero-lead">AI・マルウェア診断・科学・歴史・心理学・日常雑学まで、全20ジャンル・<strong id="hero-lead-count">784問</strong>を収録。</p>
             <div class="hero-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-start-mixed">
                 <span id="hero-play-icon" aria-hidden="true"></span>
-                <span>総合クイズ10問に挑戦</span>
+                <span>総合10問を始める</span>
               </button>
-              <button type="button" class="btn btn-secondary btn-lg" id="btn-scroll-genres">18ジャンルから選ぶ</button>
+              <button type="button" class="btn btn-secondary btn-lg" id="btn-scroll-genres">ジャンルを見る</button>
             </div>
-            <dl class="hero-summary" aria-label="収録内容">
+            <dl class="hero-summary" aria-label="現在の記録">
               <div>
-                <dt>収録ジャンル</dt>
-                <dd id="stat-genre-count">18分野</dd>
+                <dt>ジャンル</dt>
+                <dd id="stat-genre-count">20分野</dd>
               </div>
               <div>
-                <dt>収録問題数</dt>
-                <dd id="stat-question-count">288問</dd>
+                <dt>問題数</dt>
+                <dd id="stat-question-count">784問</dd>
               </div>
               <div>
-                <dt>現在の称号</dt>
-                <dd id="hero-rank-title">新規チャレンジャー</dd>
-              </div>
-              <div>
-                <dt>累計正答率</dt>
+                <dt>正答率</dt>
                 <dd id="hero-accuracy">未記録</dd>
+              </div>
+              <div>
+                <dt>称号</dt>
+                <dd id="hero-rank-title">新規</dd>
               </div>
             </dl>
           </div>
 
-          <aside class="daily-card" id="hero-daily-card" aria-label="今日のピックアップ1問">
-            <!-- JS renders interactive live preview question here -->
+          <aside class="daily-card" id="hero-daily-card" aria-label="今日の1問">
+            <!-- JS renders live preview question -->
           </aside>
         </div>
       </div>
 
-      <div class="mode-strip">
-        <div class="container mode-strip-inner">
-          <div class="mode-heading">出題モード</div>
-          <div class="mode-grid" id="mode-grid">
-            <button type="button" class="mode-btn is-selected" data-mode="standard">
-              <span class="mode-name">通常10問</span>
-              <span class="mode-desc">バランス出題・標準KP</span>
-            </button>
-            <button type="button" class="mode-btn" data-mode="study">
-              <span class="mode-name">じっくり解説（全16問）</span>
-              <span class="mode-desc">時間制限なし・丁寧学習</span>
-            </button>
-            <button type="button" class="mode-btn" data-mode="speed">
-              <span class="mode-name">早押しチャレンジ</span>
-              <span class="mode-desc">1問20秒・速度ボーナス</span>
-            </button>
-            <button type="button" class="mode-btn" data-mode="daily">
-              <span class="mode-name">今日の総合テスト</span>
-              <span class="mode-desc">日替わり10問・ボーナスKP</span>
-            </button>
-            <button type="button" class="mode-btn" data-mode="weak">
-              <span class="mode-name">弱点復習</span>
-              <span class="mode-desc" id="weak-mode-desc">誤答問題: 0問</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
       <div class="container section-block" id="genres-section">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">ジャンルから選ぶ</h2>
-            <p class="section-subtitle">各分野ごとの進捗率と正答状況はブラウザ内に自動保存されます。</p>
+        <div class="catalog-toolbar">
+          <div class="catalog-heading-row">
+            <h2 class="section-title">ジャンル一覧</h2>
+            <div class="search-field">
+              <span class="search-icon" id="search-icon-slot" aria-hidden="true"></span>
+              <input type="search" id="genre-search" class="input-search" placeholder="検索: ウイルス, AI, 宇宙, 心理" aria-label="ジャンルを検索">
+            </div>
           </div>
-          <div class="search-field">
-            <span class="search-icon" id="search-icon-slot" aria-hidden="true"></span>
-            <input type="search" id="genre-search" class="input-search" placeholder="検索（例: ウイルス, AI, 宇宙）" aria-label="ジャンルを検索">
-          </div>
-        </div>
 
-        <div class="filter-tabs" id="field-tabs" role="tablist" aria-label="分野フィルタ"></div>
+          <div class="filter-tabs" id="field-tabs" role="tablist" aria-label="分野フィルタ"></div>
 
-        <div class="difficulty-row" aria-label="難易度フィルタ">
-          <span class="diff-label">難易度:</span>
-          <div class="diff-chips" id="difficulty-chips">
-            <button type="button" class="chip is-active" data-diff="all">すべて</button>
-            <button type="button" class="chip" data-diff="1">基礎</button>
-            <button type="button" class="chip" data-diff="2">標準</button>
-            <button type="button" class="chip" data-diff="3">応用・難問</button>
+          <div class="controls-row">
+            <div class="mode-pills" id="mode-grid" role="group" aria-label="出題モード">
+              <span class="ctrl-label">モード</span>
+              <button type="button" class="pill-btn is-selected" data-mode="standard">通常10問</button>
+              <button type="button" class="pill-btn" data-mode="study">じっくり20問</button>
+              <button type="button" class="pill-btn" data-mode="speed">早押し20秒</button>
+              <button type="button" class="pill-btn" data-mode="daily">今日の総合</button>
+              <button type="button" class="pill-btn" data-mode="weak">弱点復習 <span id="weak-count-badge">0</span></button>
+            </div>
+
+            <div class="diff-chips" id="difficulty-chips" role="group" aria-label="難易度フィルタ">
+              <span class="ctrl-label">難易度</span>
+              <button type="button" class="chip is-active" data-diff="all">すべて</button>
+              <button type="button" class="chip" data-diff="1">基礎</button>
+              <button type="button" class="chip" data-diff="2">標準</button>
+              <button type="button" class="chip" data-diff="3">応用</button>
+            </div>
           </div>
         </div>
 
         <div class="genre-grid" id="genre-grid"></div>
-        <p class="empty-note" id="genre-empty" hidden>条件に一致するジャンルが見つかりませんでした。検索語やフィルタを変更してください。</p>
+        <p class="empty-note" id="genre-empty" hidden>該当するジャンルが見つかりませんでした。検索語やフィルタを変更してください。</p>
       </div>
 
       <div class="container section-block ad-slot-section">
         <div class="ad-placeholder-box" aria-label="将来の広告掲載枠">
           <span class="ad-placeholder-tag">広告枠（実装未定）</span>
-          <p class="ad-placeholder-text">このエリアは将来の広告掲載を想定したプレースホルダーです。現在は広告配信を行っておらず、公開後の独自ドメイン取得・審査完了後にのみ設定されます。</p>
+          <p class="ad-placeholder-text">現在は広告配信を行っていません。将来、独自ドメイン取得・審査完了後にのみ設定されます。</p>
         </div>
       </div>
 
       <div class="container section-block">
         <div class="section-header">
           <div>
-            <h2 class="section-title">解説図鑑から予習・復習する</h2>
-            <p class="section-subtitle">クイズと連動した読み物・早見表で、知識の背景を整理できます。</p>
+            <h2 class="section-title">解説図鑑</h2>
+            <p class="section-subtitle">マルウェア早見表や生成AIの基礎など、背景をすっきり整理した読み物。</p>
           </div>
-          <button type="button" class="btn btn-text" data-nav="encyclopedia">すべての図鑑を見る</button>
+          <button type="button" class="btn btn-text" data-nav="encyclopedia">一覧を見る</button>
         </div>
         <div class="article-preview-grid" id="home-article-grid"></div>
       </div>
@@ -210,20 +190,23 @@
 
           <div class="choices-grid" id="choices-grid" role="group" aria-label="選択肢"></div>
 
-          <!-- 段階的ヒントドロワー -->
+          <!-- 折りたたみ式の段階的ヒント（問題・選択肢を見やすく保つ） -->
           <div class="hint-panel" id="hint-panel">
-            <div class="hint-panel-head">
-              <div class="hint-title-group">
+            <button type="button" class="hint-toggle-btn" id="hint-toggle-btn" aria-expanded="false" aria-controls="hint-list">
+              <span class="hint-title-group">
                 <span id="hint-bulb-icon" aria-hidden="true"></span>
-                <span>段階的ヒント</span>
-              </div>
-              <span class="hint-balance">保有: <strong id="quiz-kp-balance">60</strong> KP</span>
-            </div>
+                <span>ヒントを使う（ポイント消費・広告枠）</span>
+              </span>
+              <span class="hint-toggle-right">
+                <span class="hint-balance">保有: <strong id="quiz-kp-balance">60</strong> KP</span>
+                <span id="hint-chevron-slot" aria-hidden="true"></span>
+              </span>
+            </button>
 
-            <div class="hint-list">
+            <div class="hint-list" id="hint-list" hidden>
               <div class="hint-row" id="hint-row-1">
                 <div class="hint-row-info">
-                  <span class="hint-step-name">ヒント1（方向性・要点）</span>
+                  <span class="hint-step-name">ヒント1（方向性）</span>
                   <span class="hint-step-cost" id="hint-cost-1-label">15 KP で解放</span>
                 </div>
                 <button type="button" class="btn btn-outline-sm" id="btn-unlock-hint-1">解放する</button>
@@ -241,7 +224,7 @@
 
               <div class="hint-row hint-row-ad" id="hint-row-ad">
                 <div class="hint-row-info">
-                  <span class="hint-step-name">もっと詳しいヒント（詳細手がかり）</span>
+                  <span class="hint-step-name">もっと詳しいヒント</span>
                   <span class="hint-step-cost ad-status-label">広告視聴（実装未定）</span>
                 </div>
                 <button type="button" class="btn btn-ad-sm" id="btn-unlock-hint-ad">広告枠を見る</button>
@@ -262,11 +245,11 @@
               <p id="feedback-exp-text"></p>
             </div>
             <div class="feedback-trivia" id="feedback-trivia" hidden>
-              <strong>補足メモ:</strong> <span id="feedback-trivia-text"></span>
+              <strong>補足:</strong> <span id="feedback-trivia-text"></span>
             </div>
             <div class="feedback-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-next-question">次の問題へ</button>
-              <span class="shortcut-hint">Enterキーで次へ進む</span>
+              <span class="shortcut-hint">Enterキーで次へ</span>
             </div>
           </div>
         </article>
@@ -302,29 +285,28 @@
               <dd id="res-spent-kp">0 KP</dd>
             </div>
             <div>
-              <dt>セッション最高連続</dt>
+              <dt>最高連続</dt>
               <dd id="res-best-streak">0問</dd>
             </div>
             <div>
-              <dt>現在の称号</dt>
-              <dd id="res-rank-title">新規チャレンジャー</dd>
+              <dt>称号</dt>
+              <dd id="res-rank-title">新規</dd>
             </div>
           </dl>
 
           <div class="new-achievements" id="res-new-achievements" hidden></div>
 
           <div class="result-actions">
-            <button type="button" class="btn btn-primary" id="btn-retry-quiz">同じ条件で再挑戦</button>
+            <button type="button" class="btn btn-primary" id="btn-retry-quiz">もう一度挑戦</button>
             <button type="button" class="btn btn-secondary" id="btn-result-weak" hidden>間違えた問題を復習</button>
-            <button type="button" class="btn btn-secondary" data-nav="home">ジャンル一覧へ</button>
+            <button type="button" class="btn btn-secondary" data-nav="home">一覧へ戻る</button>
           </div>
         </div>
 
-        <!-- X 投稿・記録証カード -->
         <div class="share-sheet">
           <div class="share-head">
             <h3>記録をX（旧Twitter）に投稿する</h3>
-            <p>投稿文は自由に編集できます。保存したPNG記録証画像を添付して投稿することもできます。</p>
+            <p>テキストを自由に編集できます。保存したPNG記録証画像を添付して投稿することもできます。</p>
           </div>
 
           <div class="share-grid">
@@ -334,22 +316,21 @@
               <div class="share-buttons">
                 <a class="btn btn-x" id="btn-post-x" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">
                   <span id="x-logo-slot" aria-hidden="true"></span>
-                  <span>Xに投稿画面を開く</span>
+                  <span>Xに投稿する</span>
                 </a>
                 <button type="button" class="btn btn-secondary" id="btn-copy-share">文章をコピー</button>
               </div>
-              <p class="share-note">※投稿ボタンを押すとXの公式投稿画面が別タブで開きます（自動投稿はされません）。</p>
+              <p class="share-note">※公式の投稿画面が別タブで開きます（自動投稿されません）。</p>
             </div>
 
             <div class="share-card-preview">
               <div class="preview-label">PNG記録証プレビュー</div>
               <img id="score-card-img" class="score-card-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='675' viewBox='0 0 1200 675'%3E%3Crect width='1200' height='675' fill='%23F6F7F8'/%3E%3Crect x='36' y='36' width='1128' height='603' fill='%23FFFFFF' stroke='%23D5DCE2' stroke-width='2'/%3E%3Ctext x='600' y='345' text-anchor='middle' font-family='sans-serif' font-size='28' fill='%236C7A89'%3E%E8%A8%98%E9%8C%B2%E8%A8%BC%E3%82%92%E7%94%9F%E6%88%90%E4%B8%AD%3C/text%3E%3C/svg%3E" alt="生成されたクイズ記録証カード">
-              <button type="button" class="btn btn-outline-sm" id="btn-download-card">画像をダウンロード（PNG）</button>
+              <button type="button" class="btn btn-outline-sm" id="btn-download-card">画像を保存（PNG）</button>
             </div>
           </div>
         </div>
 
-        <!-- 全問ふりかえり -->
         <div class="review-sheet">
           <h3>出題問題のふりかえり</h3>
           <div class="review-list" id="res-review-list"></div>
@@ -362,7 +343,7 @@
       <div class="container section-block">
         <div class="page-head">
           <h2 class="page-title">図鑑・解説ライブラリ</h2>
-          <p class="page-lead">マルウェア分類の早見表から生成AI・経済・日本語まで、クイズの根拠を体系的に読める解説記事を収録しています。</p>
+          <p class="page-lead">クイズの根拠を体系的に整理した読み物と早見表です。</p>
         </div>
         <div class="encyclopedia-layout">
           <aside class="encyclopedia-nav" id="encyclopedia-nav" aria-label="記事一覧"></aside>
@@ -376,14 +357,14 @@
       <div class="container section-block">
         <div class="page-head">
           <h2 class="page-title">記録・実績・ポイント履歴</h2>
-          <p class="page-lead">すべての学習記録とポイント残高は、お使いのブラウザ内（localStorage）に保存されています。</p>
+          <p class="page-lead">すべての学習記録はブラウザ内（localStorage）に保存されます。</p>
         </div>
 
         <div class="stats-overview-grid" id="records-overview"></div>
 
         <div class="records-columns">
           <section class="panel-box">
-            <h3 class="panel-title">ジャンル別習熟度（全18分野）</h3>
+            <h3 class="panel-title">ジャンル別習熟度（全20分野）</h3>
             <div class="mastery-list" id="mastery-list"></div>
           </section>
 
@@ -394,7 +375,7 @@
         </div>
 
         <section class="panel-box section-gap">
-          <h3 class="panel-title">獲得実績（全16種）</h3>
+          <h3 class="panel-title">獲得実績（全17種）</h3>
           <div class="achievements-grid" id="achievements-grid"></div>
         </section>
 
@@ -436,13 +417,11 @@
     <section class="view" id="view-about" aria-label="当サイトについて" hidden>
       <div class="container doc-shell">
         <h2 class="page-title">当サイトについて</h2>
-        <p class="doc-lead">「知験（CHIKEN）」は、現代のITリテラシー（AI・セキュリティ・マルウェア診断）から基礎科学・歴史・経済・日本語・日常の知恵までを横断的に学べる知識クイズ＆解説メディアです。</p>
-        <h3>編集方針と問題作成について</h3>
-        <p>各問題は、単純な暗記だけでなく「なぜそうなるか」を理解できるよう、段階的なヒントと解説・補足メモを併設しています。事実誤認や表記の揺れを発見された場合は、お問い合わせ案内よりご連絡ください。</p>
-        <h3>ポイントと広告枠の方針</h3>
-        <p>クイズに正解すると知識ポイント（KP）が貯まり、消費してヒントを段階的に解放できます。「もっと詳しいヒント」の広告視聴ボタンは<strong>現時点で実装未定の将来枠</strong>であり、実際の広告配信や課金処理は一切行っていません。</p>
-        <h3>今後の公開・独自ドメイン対応について</h3>
-        <p>現在はGitHub Pages上での公開版として運用しており、将来的に独自ドメイン接続・Google AdSense等の審査および設定が完了した場合に限り、プライバシーポリシーに沿って広告を掲載する方針です。</p>
+        <p class="doc-lead">「知験（CHIKEN）」は、AI・セキュリティ・マルウェア診断から科学・歴史・経済・心理学・日常雑学まで、全20ジャンル784問を横断的に学べる知識クイズ＆解説メディアです。</p>
+        <h3>編集方針</h3>
+        <p>各問題に段階的ヒントと解説を併設し、「なぜそうなるか」が定着するよう設計しています。誤りや改善点を見つけた場合は、お問い合わせページよりご連絡ください。</p>
+        <h3>ポイントと広告枠</h3>
+        <p>正解で貯めた知識ポイント（KP）を消費してヒントを解放できます。「もっと詳しいヒント」の広告視聴ボタンは<strong>現時点で実装未定</strong>です。実際の広告配信は独自ドメイン取得・審査承認後にのみ行います。</p>
       </div>
     </section>
 
@@ -450,14 +429,14 @@
       <div class="container doc-shell">
         <h2 class="page-title">プライバシーポリシー</h2>
         <p class="doc-updated">最終更新日: 2026年12月29日</p>
-        <h3>1. 保存される学習データについて</h3>
-        <p>当サイトは、クイズの正答履歴・獲得ポイント・実績・表示テーマなどのデータを、ご利用者様の端末内のブラウザ領域（localStorage）にのみ保存します。これらの学習データが当サイト運営者のサーバーへ自動送信されることはありません。</p>
-        <h3>2. 広告配信およびCookie（将来の導入予定）</h3>
-        <p>現時点では当サイトに第三者配信の広告サービスは実装されておりません。将来的にGoogle AdSense等の第三者配信事業者による広告サービスを導入する場合は、Cookieを利用してユーザーの興味に応じた広告を表示する仕組みを利用することがあります。パーソナライズ広告はGoogleの広告設定ページ等から無効にできます。</p>
-        <h3>3. 外部リンク（X投稿機能など）</h3>
-        <p>結果画面の「Xに投稿する」ボタンはX（旧Twitter）の公式投稿画面を新規タブで開く機能であり、当サイトがXの認証情報やアカウント内容を取得することはありません。</p>
+        <h3>1. 保存される学習データ</h3>
+        <p>クイズの正答履歴・ポイント・実績・テーマは、お使いの端末のブラウザ内（localStorage）にのみ保存されます。運営サーバーへの自動送信は行いません。</p>
+        <h3>2. 広告配信およびCookie（将来導入予定）</h3>
+        <p>現時点では第三者配信の広告サービスは未実装です。将来 Google AdSense 等を導入する際は、Cookieを利用して適切な広告を表示する場合があります。パーソナライズ広告はGoogleの広告設定から無効化できます。</p>
+        <h3>3. 外部サービス</h3>
+        <p>「Xに投稿する」ボタンはお使いのブラウザでXの公式投稿画面を別タブで開く機能であり、当サイトが認証情報を取得することはありません。</p>
         <h3>4. 免責事項</h3>
-        <p>当サイトのクイズ・解説は学習および教養を目的として正確に作成するよう努めておりますが、その完全性・最新性を保証するものではありません。特に医療・法律・セキュリティ実務における最終判断は、必ず公的機関や専門家の情報をご確認ください。</p>
+        <p>内容の正確性には努めていますが、完全性・最新性を保証するものではありません。医療・法律・セキュリティ実務の最終判断は公的機関や専門家をご確認ください。</p>
       </div>
     </section>
 
@@ -465,40 +444,52 @@
       <div class="container doc-shell">
         <h2 class="page-title">利用規約</h2>
         <h3>1. 利用範囲</h3>
-        <p>当サイトは個人・学習・教育目的でどなたでも無料で利用できます。</p>
+        <p>個人・学習・教育目的で無料でご利用いただけます。</p>
         <h3>2. 禁止事項</h3>
-        <p>当サイトに掲載された問題文・解説記事・図表・デザインの無断転載および自動収集による大規模な複製・再配布を禁止します。個人的なSNS投稿（X投稿機能による記録シェアや記録証画像の添付）は歓迎します。</p>
-        <h3>3. データの保持</h3>
-        <p>ブラウザのキャッシュ削除やシークレットモード利用等によりlocalStorage内の学習データ・ポイントが消去される場合があります。必要に応じて「記録・実績」画面のJSON書き出しをご利用ください。</p>
-        <h3>4. 規約の改定</h3>
-        <p>新機能の追加や広告サービスの導入等に伴い、本規約を予告なく見直すことがあります。</p>
+        <p>問題文・解説記事・デザインの無断転載や自動スクレイピングによる再配布を禁止します。個人的なSNS投稿（X投稿やPNG記録証の共有）は自由に行えます。</p>
+        <h3>3. データ保持</h3>
+        <p>ブラウザのキャッシュ削除等で学習データが消去される場合があります。必要に応じて「記録・実績」からJSON書き出しを行ってください。</p>
       </div>
     </section>
 
     <section class="view" id="view-contact" aria-label="お問い合わせ" hidden>
       <div class="container doc-shell">
         <h2 class="page-title">お問い合わせ</h2>
-        <p class="doc-lead">問題の誤りのご指摘、新ジャンルのリクエスト、サイトの改善提案などを受け付ける窓口です。</p>
+        <p class="doc-lead">問題の誤り・新ジャンル要望・不具合報告を受け付ける窓口です。</p>
+
         <div class="notice-box">
-          <strong>現在の運用状況</strong>
-          <p>静的サイト（GitHub Pages公開版）として稼働中のため、サーバー経由の自動メール送信フォームは未設置です。公開リポジトリのIssues、または今後の運営連絡先設定にて対応する構成になっています。</p>
+          <strong>件数制限のないお問い合わせ構成について（Formspreeを使わない理由）</strong>
+          <p>Formspreeの無料プランは<strong>月50件まで</strong>の制限があり、アクセスが増えるとすぐ上限に達してしまいます。本サイトでは制限を気にせず運用できるよう、<strong>Google フォーム（無料・件数制限ほぼなし・スプレッドシート自動集計）</strong>の埋め込み枠を用意しています。</p>
         </div>
-        <form class="contact-form" id="contact-form" novalidate>
-          <div class="form-row">
-            <label for="contact-category" class="form-label">お問い合わせ種別</label>
-            <select id="contact-category" class="form-input">
-              <option>問題の誤り・解説の指摘</option>
-              <option>新ジャンル・問題のリクエスト</option>
-              <option>不具合・表示崩れの報告</option>
-              <option>その他</option>
-            </select>
+
+        <div id="google-form-container"></div>
+
+        <div class="contact-alt-box">
+          <h3>GitHub Issues / メッセージ下書き</h3>
+          <p>Google フォームURLをまだ設定していない場合は、GitHub Issues または下記の下書きコピーをご利用ください。</p>
+          <div class="contact-links">
+            <a class="btn btn-secondary" id="btn-github-issues" href="https://github.com/youyouboydragonOfficial/chiken-quiz/issues" target="_blank" rel="noopener noreferrer">
+              <span id="contact-ext-icon" aria-hidden="true"></span>
+              <span>GitHub Issues で報告する</span>
+            </a>
           </div>
-          <div class="form-row">
-            <label for="contact-message" class="form-label">内容メモ（下書きを作成してコピーできます）</label>
-            <textarea id="contact-message" class="form-input" rows="5" placeholder="例：マルウェア問題ID mal-03 の解説について…"></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary">問い合わせ文を下書きコピー</button>
-        </form>
+          <form class="contact-form" id="contact-form" novalidate>
+            <div class="form-row">
+              <label for="contact-category" class="form-label">種別</label>
+              <select id="contact-category" class="form-input">
+                <option>問題の誤り・解説の指摘</option>
+                <option>新ジャンル・問題のリクエスト</option>
+                <option>不具合・表示崩れの報告</option>
+                <option>その他</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="contact-message" class="form-label">内容メモ</label>
+              <textarea id="contact-message" class="form-input" rows="4" placeholder="例：マルウェア問題ID mal-03 の解説について…"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">問い合わせ文をコピー</button>
+          </form>
+        </div>
       </div>
     </section>
   </main>
@@ -510,7 +501,7 @@
           <span class="brand-mark brand-mark-sm" aria-hidden="true">知</span>
           <span>知験 CHIKEN</span>
         </div>
-        <p class="footer-copy">18ジャンル・全288問。試して、読んで、知識が定着する総合クイズメディア。</p>
+        <p class="footer-copy">全20ジャンル・大規模知識クイズ＆解説メディア。</p>
       </div>
 
       <div class="footer-links">
@@ -518,14 +509,14 @@
           <h4>コンテンツ</h4>
           <ul>
             <li><button type="button" data-nav="home">クイズ一覧</button></li>
-            <li><button type="button" data-nav="encyclopedia">図鑑・解説ライブラリ</button></li>
-            <li><button type="button" data-nav="records">記録・実績・統計</button></li>
+            <li><button type="button" data-nav="encyclopedia">図鑑・解説</button></li>
+            <li><button type="button" data-nav="records">記録・実績</button></li>
           </ul>
         </div>
         <div>
           <h4>運営情報</h4>
           <ul>
-            <li><button type="button" data-nav="about">当サイトについて</button></li>
+            <li><button type="button" data-nav="about">サイトについて</button></li>
             <li><button type="button" data-nav="privacy">プライバシーポリシー</button></li>
             <li><button type="button" data-nav="terms">利用規約</button></li>
             <li><button type="button" data-nav="contact">お問い合わせ</button></li>
@@ -535,11 +526,11 @@
     </div>
     <div class="container footer-bottom">
       <span>© 2026 知験 CHIKEN</span>
-      <span>広告配信機能は実装未定・現在完全無料公開中</span>
+      <span>広告配信機能は実装未定・無料公開中</span>
     </div>
   </footer>
 
-  <!-- 広告視聴ヒント プレースホルダーモーダル（正直・明快な案内） -->
+  <!-- 広告視聴ヒント モーダル -->
   <div class="modal-backdrop" id="ad-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ad-modal-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -549,19 +540,17 @@
       <div class="modal-body">
         <div class="ad-modal-banner">
           <span class="ad-placeholder-tag">実装未定</span>
-          <p>動画広告（リワード広告）を視聴して詳細ヒントを解放する仕組みは、将来の広告導入フェーズで実装予定です。</p>
+          <p>動画広告（リワード広告）を見て詳細ヒントを解放する仕組みは、将来の広告導入フェーズで実装予定です。</p>
         </div>
-        <p class="modal-text">現在はまだ広告サービスを接続していないため、テスト環境や初回利用でも問題なく体験できるよう、この詳細ヒントは<strong>「開発確認用のプレビュー表示」</strong>として特別に閲覧できる状態にするか、閉じることができます。</p>
-        <p class="modal-sub">※本番で広告を導入する際は、Google AdSense / リワード広告等の正規SDK・審査に準拠した動作へ置き換えます。</p>
+        <p class="modal-text">現在は広告サービス未接続のため、テスト確認用としてこのままプレビュー閲覧するか、閉じることができます。</p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" id="ad-modal-cancel">閉じる</button>
-        <button type="button" class="btn btn-primary" id="ad-modal-preview">詳細ヒントをプレビュー表示</button>
+        <button type="button" class="btn btn-primary" id="ad-modal-preview">プレビュー表示</button>
       </div>
     </div>
   </div>
 
-  <!-- 通知トースト -->
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module" src="./js/app.js"></script>
