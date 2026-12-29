@@ -182,9 +182,9 @@ function updateHeaderStats() {
   const gCount = document.getElementById('stat-genre-count');
   if (gCount) gCount.textContent = `${GENRES.length}分野`;
   const qCount = document.getElementById('stat-question-count');
-  if (qCount) qCount.textContent = `${ALL_QUESTIONS.length}問`;
+  if (qCount) qCount.textContent = `${ALL_QUESTIONS.length.toLocaleString('ja-JP')}問`;
   const leadCount = document.getElementById('hero-lead-count');
-  if (leadCount) leadCount.textContent = `${ALL_QUESTIONS.length}問`;
+  if (leadCount) leadCount.textContent = `${ALL_QUESTIONS.length.toLocaleString('ja-JP')}問`;
 }
 
 function stopTimer() {
@@ -312,11 +312,14 @@ function renderHeroDailyQuestion() {
 function renderFieldTabs() {
   const tabs = document.getElementById('field-tabs');
   if (!tabs) return;
-  tabs.innerHTML = FIELDS.map((f) => `
+  tabs.innerHTML = FIELDS.map((f) => {
+    const cnt = f.id === 'all' ? GENRES.length : GENRES.filter((g) => g.field === f.id).length;
+    return `
     <button type="button" role="tab" aria-selected="${selectedField === f.id}" class="filter-tab ${selectedField === f.id ? 'is-active' : ''}" data-field="${f.id}">
-      ${escapeHtml(f.label)}
+      ${escapeHtml(f.label)} <span class="tab-count">${cnt}</span>
     </button>
-  `).join('');
+  `;
+  }).join('');
 
   tabs.querySelectorAll('[data-field]').forEach((btn) => {
     btn.addEventListener('click', () => {

@@ -85,9 +85,15 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'genres_all',
-    title: '全20ジャンル踏破',
-    desc: '全20ジャンルで1問以上解答する',
-    check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 20,
+    title: '全36ジャンル踏破',
+    desc: '全36ジャンルで1問以上解答する',
+    check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 36,
+  },
+  {
+    id: 'answer_500',
+    title: '千問への旅人',
+    desc: '累計500問に解答する',
+    check: (s) => s.stats.totalAnswered >= 500,
   },
   {
     id: 'malware_expert',

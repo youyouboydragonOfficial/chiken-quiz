@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>知験 CHIKEN | 全20ジャンル・大規模知識クイズ</title>
-  <meta name="description" content="AI・生成AI、マルウェア種類当て、セキュリティ、科学、宇宙、歴史、地理、経済、日本語、映画・アニメ、心理学まで全20ジャンル784問を収録。段階的ヒント・解説図鑑・X記録投稿対応の本格知識クイズメディア。">
-  <meta property="og:title" content="知験 CHIKEN | 全20ジャンル・大規模知識クイズ＆解説メディア">
-  <meta property="og:description" content="20ジャンル・全784問に挑戦。段階的ヒント・解説図鑑・Xへの記録投稿とPNG記録証生成に対応。">
+  <title>知験 CHIKEN | 全36ジャンル・1,104問の大規模知識クイズ</title>
+  <meta name="description" content="AI・生成AI、マルウェア種類当て、セキュリティ、ロボット、乗り物、恐竜、数学、神話、哲学、映画・アニメ、心理学、都道府県、防災まで全36ジャンル1,104問を収録。">
+  <meta property="og:title" content="知験 CHIKEN | 全36ジャンル・1,104問の知識クイズ＆解説メディア">
+  <meta property="og:description" content="36ジャンル・全1,104問に挑戦。段階的ヒント・解説図鑑・X投稿とPNG記録証生成に対応。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#1B4965">
@@ -49,7 +49,7 @@
     </div>
 
     <div class="mobile-drawer" id="mobile-drawer" hidden>
-      <button type="button" class="mobile-nav-link" data-nav="home">クイズ一覧（20ジャンル）</button>
+      <button type="button" class="mobile-nav-link" data-nav="home">クイズ一覧（36ジャンル）</button>
       <button type="button" class="mobile-nav-link" data-nav="encyclopedia">図鑑・解説ライブラリ</button>
       <button type="button" class="mobile-nav-link" data-nav="records">記録・実績・ポイント履歴</button>
       <button type="button" class="mobile-nav-link" data-nav="about">当サイトについて</button>
@@ -65,7 +65,7 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <h1 class="hero-title">試して、読んで、知識が定着する総合クイズ。</h1>
-            <p class="hero-lead">AI・マルウェア診断・科学・歴史・心理学・日常雑学まで、全20ジャンル・<strong id="hero-lead-count">784問</strong>を収録。</p>
+            <p class="hero-lead">AI・マルウェア診断・科学・恐竜・神話・哲学・映画・心理学・防災まで、全36ジャンル・<strong id="hero-lead-count">1,104問</strong>を収録。</p>
             <div class="hero-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-start-mixed">
                 <span id="hero-play-icon" aria-hidden="true"></span>
@@ -76,11 +76,11 @@
             <dl class="hero-summary" aria-label="現在の記録">
               <div>
                 <dt>ジャンル</dt>
-                <dd id="stat-genre-count">20分野</dd>
+                <dd id="stat-genre-count">36分野</dd>
               </div>
               <div>
                 <dt>問題数</dt>
-                <dd id="stat-question-count">784問</dd>
+                <dd id="stat-question-count">1,104問</dd>
               </div>
               <div>
                 <dt>正答率</dt>
@@ -364,7 +364,7 @@
 
         <div class="records-columns">
           <section class="panel-box">
-            <h3 class="panel-title">ジャンル別習熟度（全20分野）</h3>
+            <h3 class="panel-title">ジャンル別習熟度（全36分野）</h3>
             <div class="mastery-list" id="mastery-list"></div>
           </section>
 
@@ -375,7 +375,7 @@
         </div>
 
         <section class="panel-box section-gap">
-          <h3 class="panel-title">獲得実績（全17種）</h3>
+          <h3 class="panel-title">獲得実績（全18種）</h3>
           <div class="achievements-grid" id="achievements-grid"></div>
         </section>
 
@@ -417,7 +417,7 @@
     <section class="view" id="view-about" aria-label="当サイトについて" hidden>
       <div class="container doc-shell">
         <h2 class="page-title">当サイトについて</h2>
-        <p class="doc-lead">「知験（CHIKEN）」は、AI・セキュリティ・マルウェア診断から科学・歴史・経済・心理学・日常雑学まで、全20ジャンル784問を横断的に学べる知識クイズ＆解説メディアです。</p>
+        <p class="doc-lead">「知験（CHIKEN）」は、AI・セキュリティ・マルウェア診断から科学・恐竜・神話・哲学・心理学・防災・日常雑学まで、全36ジャンル1,104問を横断的に学べる知識クイズ＆解説メディアです。</p>
         <h3>編集方針</h3>
         <p>各問題に段階的ヒントと解説を併設し、「なぜそうなるか」が定着するよう設計しています。誤りや改善点を見つけた場合は、お問い合わせページよりご連絡ください。</p>
         <h3>ポイントと広告枠</h3>
@@ -501,7 +501,7 @@
           <span class="brand-mark brand-mark-sm" aria-hidden="true">知</span>
           <span>知験 CHIKEN</span>
         </div>
-        <p class="footer-copy">全20ジャンル・大規模知識クイズ＆解説メディア。</p>
+        <p class="footer-copy">全36ジャンル・1,104問。大規模知識クイズ＆解説メディア。</p>
       </div>
 
       <div class="footer-links">

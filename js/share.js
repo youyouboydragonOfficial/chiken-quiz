@@ -158,7 +158,7 @@ export function generateScoreCardDataUrl({
 
   ctx.fillStyle = '#6C7A89';
   ctx.font = '500 18px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
-  ctx.fillText('全20ジャンル・大規模知識クイズメディア「知験 CHIKEN」', 86, 616);
+  ctx.fillText('全36ジャンル・1,104問の総合知識クイズメディア「知験 CHIKEN」', 86, 616);
 
   ctx.textAlign = 'right';
   ctx.fillText('#知験クイズ', canvas.width - 86, 616);

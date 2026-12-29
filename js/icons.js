@@ -48,6 +48,22 @@ const PATHS = {
   brain: '<path d="M12 5a3 3 0 0 0-5.8-.9A3.5 3.5 0 0 0 4 9.5a3.5 3.5 0 0 0 .8 5.2A3 3 0 0 0 10 19h2V5Zm0 0a3 3 0 0 1 5.8-.9A3.5 3.5 0 0 1 20 9.5a3.5 3.5 0 0 1-.8 5.2A3 3 0 0 1 14 19h-2V5Z"/>',
   external: '<path d="M14 5h5v5M10 14 19 5M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 4h6M8 13h.01M16 13h.01M9.5 17h5"/>',
+  train: '<rect x="5" y="3" width="14" height="14" rx="2"/><path d="M5 11h14M9 21l2-4M15 21l-2-4M8.5 14.5h.01M15.5 14.5h.01"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z"/>',
+  paw: '<circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="5.5" cy="12.5" r="1.6"/><circle cx="18.5" cy="12.5" r="1.6"/><path d="M12 11c-2.6 0-4.5 2-4.5 4.2 0 1.8 1.4 3 3 3 .8 0 1.2-.3 1.5-.3s.7.3 1.5.3c1.6 0 3-1.2 3-3 0-2.2-1.9-4.2-4.5-4.2Z"/>',
+  bone: '<path d="M17 10a2.5 2.5 0 1 0-2.4-3.1l-7.7 7.7A2.5 2.5 0 1 0 10 17.7a2.5 2.5 0 1 0-3.1-2.4l7.7-7.7A2.5 2.5 0 0 0 17 10Z"/>',
+  sigma: '<path d="M18 5H6l6 7-6 7h12"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
+  feather: '<path d="M20 4c-5 0-11 4-13 10l-3 6 6-3c6-2 10-8 10-13Z"/><path d="m16 8-9 9"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="9" cy="15" r=".9"/><circle cx="15" cy="15" r=".9"/>',
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  ruler: '<path d="M4 20 20 4l-3-3L1 17l3 3ZM14 6l2 2M11 9l2 2M8 12l2 2"/>',
+  mapPin: '<path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  alert: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9.5v4.5M12 17h.01"/>',
 };
 
 export function icon(name, className = 'ico') {

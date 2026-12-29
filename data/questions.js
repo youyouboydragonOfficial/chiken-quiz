@@ -6,6 +6,10 @@ import { QUESTIONS_HUMANITIES } from './questions-humanities.js';
 import { QUESTIONS_EXP_HUMANITIES } from './questions-exp-humanities.js';
 import { QUESTIONS_LIFE } from './questions-life.js';
 import { QUESTIONS_EXP_LIFE } from './questions-exp-life.js';
+import { QUESTIONS_G36_A } from './questions-g36-a.js';
+import { QUESTIONS_G36_B } from './questions-g36-b.js';
+import { QUESTIONS_G36_C } from './questions-g36-c.js';
+import { QUESTIONS_G36_D } from './questions-g36-d.js';
 
 export const ALL_QUESTIONS = [
   ...QUESTIONS_TECH,
@@ -16,6 +20,10 @@ export const ALL_QUESTIONS = [
   ...QUESTIONS_EXP_HUMANITIES,
   ...QUESTIONS_LIFE,
   ...QUESTIONS_EXP_LIFE,
+  ...QUESTIONS_G36_A,
+  ...QUESTIONS_G36_B,
+  ...QUESTIONS_G36_C,
+  ...QUESTIONS_G36_D,
 ];
 
 export const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, q]));
