@@ -1,0 +1,127 @@
+const STORAGE_KEY = 'chiken_quiz_state_v1';
+
+export const HINT_COST_1 = 15;
+export const HINT_COST_2 = 30;
+export const INITIAL_KP = 60; // 初回から少しずつヒント機能を試せる初期ポイント
+
+export function createDefaultState() {
+  return {
+    version: 1,
+    kp: INITIAL_KP,
+    theme: 'light',
+    sound: true,
+    stats: {
+      totalAnswered: 0,
+      totalCorrect: 0,
+      totalEarnedKp: INITIAL_KP,
+      totalSpentKp: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      hintsUsed: 0,
+      adPromptClicks: 0,
+      dailyCompletedDates: [],
+    },
+    genreStats: {},
+    wrongIds: [],
+    seenIds: [],
+    ledger: [
+      {
+        at: new Date().toISOString(),
+        delta: INITIAL_KP,
+        reason: '初回登録ボーナス',
+      },
+    ],
+    history: [],
+    unlockedAchievements: [],
+    dailyHeroAnswers: {},
+  };
+}
+
+export function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const base = createDefaultState();
+    return {
+      ...base,
+      ...parsed,
+      stats: { ...base.stats, ...(parsed.stats || {}) },
+      genreStats: parsed.genreStats || {},
+      wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
+      seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
+      ledger: Array.isArray(parsed.ledger) ? parsed.ledger : base.ledger,
+      history: Array.isArray(parsed.history) ? parsed.history : [],
+      unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
+      dailyHeroAnswers: parsed.dailyHeroAnswers || {},
+    };
+  } catch {
+    return createDefaultState();
+  }
+}
+
+export function saveState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ストレージ容量超過時は無視
+  }
+}
+
+export function addKp(state, amount, reason) {
+  if (amount === 0) return;
+  state.kp = Math.max(0, state.kp + amount);
+  if (amount > 0) {
+    state.stats.totalEarnedKp += amount;
+  } else {
+    state.stats.totalSpentKp += Math.abs(amount);
+  }
+  state.ledger.unshift({
+    at: new Date().toISOString(),
+    delta: amount,
+    reason,
+  });
+  if (state.ledger.length > 80) {
+    state.ledger.length = 80;
+  }
+}
+
+export function recordQuestionResult(state, question, isCorrect) {
+  state.stats.totalAnswered += 1;
+  if (!state.seenIds.includes(question.id)) {
+    state.seenIds.push(question.id);
+  }
+  if (!state.genreStats[question.genre]) {
+    state.genreStats[question.genre] = { answered: 0, correct: 0 };
+  }
+  state.genreStats[question.genre].answered += 1;
+
+  if (isCorrect) {
+    state.stats.totalCorrect += 1;
+    state.stats.currentStreak += 1;
+    if (state.stats.currentStreak > state.stats.bestStreak) {
+      state.stats.bestStreak = state.stats.currentStreak;
+    }
+    state.genreStats[question.genre].correct += 1;
+    state.wrongIds = state.wrongIds.filter((id) => id !== question.id);
+  } else {
+    state.stats.currentStreak = 0;
+    if (!state.wrongIds.includes(question.id)) {
+      state.wrongIds.push(question.id);
+    }
+  }
+}
+
+export function getTodayKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function resetState() {
+  const fresh = createDefaultState();
+  saveState(fresh);
+  return fresh;
+}
