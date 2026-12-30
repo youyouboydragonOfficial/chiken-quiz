@@ -70,3 +70,15 @@ export function icon(name, className = 'ico') {
   const body = PATHS[name] || PATHS.info;
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
+
+// 完全オリジナルの「知験 CHIKEN」幾何学エンブレム（開いた書物＋羅針盤の針＋八角印）
+export function brandEmblem(className = 'brand-emblem-svg') {
+  return `<svg class="${className}" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <polygon points="20,2.5 32.4,7.6 37.5,20 32.4,32.4 20,37.5 7.6,32.4 2.5,20 7.6,7.6" stroke-width="1.5"/>
+    <polygon points="20,6 29.9,10.1 34,20 29.9,29.9 20,34 10.1,29.9 6,20 10.1,10.1" stroke-width="0.9" opacity="0.6"/>
+    <path d="M12.5 23.5c2.6-1.4 5.2-1.4 7.5 0 2.3-1.4 4.9-1.4 7.5 0v-9c-2.6-1.2-5.2-1.2-7.5 0-2.3-1.2-4.9-1.2-7.5 0v9Z"/>
+    <path d="M20 14.5v9"/>
+    <path d="M20 9.5v2.4M17.2 26.8h5.6"/>
+  </svg>`;
+}
+
