@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">本文へスキップ</a>
@@ -458,24 +459,14 @@
         <p class="doc-lead">問題の誤り・新ジャンル要望・不具合報告を受け付ける窓口です。</p>
 
         <div class="notice-box">
-          <strong>件数制限のないお問い合わせ構成について（Formspreeを使わない理由）</strong>
-          <p>Formspreeの無料プランは<strong>月50件まで</strong>の制限があり、アクセスが増えるとすぐ上限に達してしまいます。本サイトでは制限を気にせず運用できるよう、<strong>Google フォーム（無料・件数制限ほぼなし・スプレッドシート自動集計）</strong>の埋め込み枠を用意しています。</p>
+          <strong>スパム対策・セキュリティ構成</strong>
+          <p>このフォームは <strong>Cloudflare Turnstile（ロボット確認）</strong> と <strong>Cloudflare Workers（サーバー側検証・連続送信ブロック）</strong> で保護されています。通知先の Discord Webhook URL はサーバー側の暗号化シークレットに隠されており、公開コードからは一切見えません。</p>
         </div>
 
-        <div id="google-form-container"></div>
-
-        <div class="contact-alt-box">
-          <h3>GitHub Issues / メッセージ下書き</h3>
-          <p>Google フォームURLをまだ設定していない場合は、GitHub Issues または下記の下書きコピーをご利用ください。</p>
-          <div class="contact-links">
-            <a class="btn btn-secondary" id="btn-github-issues" href="https://github.com/youyouboydragonOfficial/chiken-quiz/issues" target="_blank" rel="noopener noreferrer">
-              <span id="contact-ext-icon" aria-hidden="true"></span>
-              <span>GitHub Issues で報告する</span>
-            </a>
-          </div>
+        <div class="contact-card">
           <form class="contact-form" id="contact-form" novalidate>
             <div class="form-row">
-              <label for="contact-category" class="form-label">種別</label>
+              <label for="contact-category" class="form-label">お問い合わせ種別</label>
               <select id="contact-category" class="form-input">
                 <option>問題の誤り・解説の指摘</option>
                 <option>新ジャンル・問題のリクエスト</option>
@@ -483,12 +474,45 @@
                 <option>その他</option>
               </select>
             </div>
+
             <div class="form-row">
-              <label for="contact-message" class="form-label">内容メモ</label>
-              <textarea id="contact-message" class="form-input" rows="4" placeholder="例：マルウェア問題ID mal-03 の解説について…"></textarea>
+              <label for="contact-reply" class="form-label">返信先（任意・メールアドレスやXのID）</label>
+              <input type="text" id="contact-reply" class="form-input" maxlength="120" placeholder="例: @your_id（不要なら空欄でOK）">
             </div>
-            <button type="submit" class="btn btn-primary">問い合わせ文をコピー</button>
+
+            <div class="form-row">
+              <label for="contact-message" class="form-label">内容（5文字以上・1,500文字以内）</label>
+              <textarea id="contact-message" class="form-input" rows="5" maxlength="1500" placeholder="例：マルウェア問題ID mal-03 の解説について…" required></textarea>
+            </div>
+
+            <!-- Bot対策ハニーポット（人間には非表示） -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="contact-website">Website</label>
+              <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <div class="form-row turnstile-row">
+              <div id="turnstile-widget"></div>
+            </div>
+
+            <div class="contact-status" id="contact-status" hidden role="status"></div>
+
+            <div class="contact-submit-row">
+              <button type="submit" class="btn btn-primary" id="btn-contact-submit">安全に送信する</button>
+              <button type="button" class="btn btn-secondary" id="btn-contact-copy">下書きをコピー</button>
+            </div>
           </form>
+        </div>
+
+        <div class="contact-alt-box">
+          <h3>GitHub Issues から報告する</h3>
+          <p>GitHubアカウントをお持ちの方は、公開Issuesから直接報告・提案することもできます。</p>
+          <div class="contact-links">
+            <a class="btn btn-secondary" id="btn-github-issues" href="https://github.com/youyouboydragonOfficial/chiken-quiz/issues" target="_blank" rel="noopener noreferrer">
+              <span id="contact-ext-icon" aria-hidden="true"></span>
+              <span>GitHub Issues を開く</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>

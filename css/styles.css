@@ -2033,11 +2033,13 @@ a {
   font-size: 13px;
 }
 
+.contact-card,
 .contact-alt-box {
   background: var(--bg-surface);
   border: 1px solid var(--border-line);
   border-radius: var(--radius-md);
   padding: 22px 24px;
+  margin-bottom: 18px;
 }
 
 .contact-alt-box h3 {
@@ -2045,7 +2047,48 @@ a {
 }
 
 .contact-links {
-  margin-bottom: 18px;
+  margin-top: 8px;
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.turnstile-row {
+  min-height: 66px;
+}
+
+.contact-status {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 1.5;
+  border: 1px solid var(--border-line);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.contact-status.is-ok {
+  border-color: var(--state-correct);
+  background: var(--state-correct-soft);
+  color: var(--state-correct);
+}
+
+.contact-status.is-err {
+  border-color: var(--state-incorrect);
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect);
+}
+
+.contact-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .contact-form {

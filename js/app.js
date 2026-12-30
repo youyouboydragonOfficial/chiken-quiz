@@ -44,6 +44,8 @@ let session = null;
 let timerInterval = null;
 let audioCtx = null;
 let lastResultDataUrl = '';
+let turnstileWidgetId = null;
+let turnstileToken = '';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -235,6 +237,8 @@ function navigate(viewName) {
     renderEncyclopedia();
   } else if (viewName === 'records') {
     renderRecords();
+  } else if (viewName === 'contact') {
+    ensureTurnstileWidget();
   }
 
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1025,25 +1029,57 @@ function renderRecords() {
   }
 }
 
-function renderGoogleFormSlot() {
-  const container = document.getElementById('google-form-container');
+function ensureTurnstileWidget() {
+  const container = document.getElementById('turnstile-widget');
+  if (!container || !SITE_CONFIG.turnstileSitekey) return;
+  if (turnstileWidgetId !== null) return;
+
+  const tryRender = (retries = 20) => {
+    if (window.turnstile && typeof window.turnstile.render === 'function') {
+      turnstileWidgetId = window.turnstile.render('#turnstile-widget', {
+        sitekey: SITE_CONFIG.turnstileSitekey,
+        action: 'contact',
+        theme: state.theme === 'dark' ? 'dark' : 'light',
+        callback: (token) => {
+          turnstileToken = token;
+        },
+        'expired-callback': () => {
+          turnstileToken = '';
+        },
+        'error-callback': () => {
+          turnstileToken = '';
+        },
+      });
+    } else if (retries > 0) {
+      setTimeout(() => tryRender(retries - 1), 250);
+    }
+  };
+  tryRender();
+}
+
+function resetTurnstileWidget() {
+  turnstileToken = '';
+  if (window.turnstile && turnstileWidgetId !== null) {
+    try {
+      window.turnstile.reset(turnstileWidgetId);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function showContactStatus(message, kind) {
+  const el = document.getElementById('contact-status');
+  if (!el) return;
+  el.textContent = message;
+  el.className = `contact-status ${kind === 'ok' ? 'is-ok' : 'is-err'}`;
+  el.hidden = false;
+}
+
+function renderContactLinks() {
   const ghLink = document.getElementById('btn-github-issues');
   if (ghLink && SITE_CONFIG.githubIssuesUrl) {
     ghLink.href = SITE_CONFIG.githubIssuesUrl;
-  }
-  if (!container) return;
-  if (SITE_CONFIG.googleFormEmbedUrl && /^https:\/\/docs\.google\.com\/forms\//.test(SITE_CONFIG.googleFormEmbedUrl)) {
-    container.innerHTML = `
-      <iframe class="google-form-frame" src="${escapeHtml(SITE_CONFIG.googleFormEmbedUrl)}" title="お問い合わせフォーム（Google フォーム）" loading="lazy">読み込んでいます…</iframe>
-      ${SITE_CONFIG.googleFormLinkUrl ? `<p><a href="${escapeHtml(SITE_CONFIG.googleFormLinkUrl)}" target="_blank" rel="noopener noreferrer">フォームを別タブで開く</a></p>` : ''}
-    `;
-  } else {
-    container.innerHTML = `
-      <div class="google-form-setup">
-        <strong>Google フォーム埋め込み枠（未設定）</strong>
-        <p>Google フォームを作成して、<code>data/config.js</code> の <code>googleFormEmbedUrl</code> に埋め込みURLを1行貼るだけで、件数制限を気にせず使えるお問い合わせフォームが表示されます。</p>
-      </div>
-    `;
   }
 }
 
@@ -1230,9 +1266,8 @@ function bindEvents() {
     showToast('全データを初期化しました。');
   });
 
-  // Contact draft copy
-  document.getElementById('contact-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
+  // Contact form (Cloudflare Turnstile + Workers)
+  document.getElementById('btn-contact-copy').addEventListener('click', async () => {
     const cat = document.getElementById('contact-category').value;
     const msg = document.getElementById('contact-message').value.trim();
     const draft = `【知験 CHIKEN お問い合わせ】\n種別: ${cat}\n\n${msg || '（内容を記入してください）'}`;
@@ -1241,6 +1276,57 @@ function bindEvents() {
       showToast('問い合わせ文をクリップボードにコピーしました。');
     } catch {
       showToast('コピーできませんでした。手動で選択してください。');
+    }
+  });
+
+  document.getElementById('contact-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const category = document.getElementById('contact-category').value;
+    const contact = document.getElementById('contact-reply').value.trim();
+    const message = document.getElementById('contact-message').value.trim();
+    const website = document.getElementById('contact-website').value;
+    const submitBtn = document.getElementById('btn-contact-submit');
+
+    if (message.length < 5) {
+      showContactStatus('内容は5文字以上で入力してください。', 'err');
+      return;
+    }
+
+    const tokenInput = document.querySelector('#turnstile-widget input[name="cf-turnstile-response"]');
+    const token = turnstileToken || (tokenInput ? tokenInput.value : '');
+    if (!token) {
+      showContactStatus('ロボット確認（Turnstile）のチェックを完了してから送信してください。', 'err');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = '送信中…';
+    try {
+      const res = await fetch(SITE_CONFIG.contactApiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category,
+          contact,
+          message,
+          website,
+          'cf-turnstile-response': token,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        showContactStatus(data.message || 'お問い合わせを送信しました。ありがとうございます！', 'ok');
+        document.getElementById('contact-message').value = '';
+        document.getElementById('contact-reply').value = '';
+      } else {
+        showContactStatus(data.error || '送信に失敗しました。時間をおいて再度お試しください。', 'err');
+      }
+    } catch {
+      showContactStatus('通信エラーが発生しました。接続状態を確認して再度お試しください。', 'err');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '安全に送信する';
+      resetTurnstileWidget();
     }
   });
 
@@ -1273,7 +1359,7 @@ function init() {
   applyTheme();
   updateSoundButton();
   bindEvents();
-  renderGoogleFormSlot();
+  renderContactLinks();
   updateHeaderStats();
   renderHeroDailyQuestion();
   renderFieldTabs();

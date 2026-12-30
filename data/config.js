@@ -1,11 +1,12 @@
-// サイト運営設定（後からここを書き換えるだけでURL等を反映できます）
+// サイト運営設定（公開してよい値のみ記載。秘密鍵やWebhook URLは絶対にここへ書かないこと）
 export const SITE_CONFIG = {
   siteName: '知験 CHIKEN',
-  // Google フォームを使う場合は、フォームの「送信 → <>（埋め込み）」の src URL をここに貼ってください
-  // 例: 'https://docs.google.com/forms/d/e/XXXXXXXXXXXX/viewform?embedded=true'
-  googleFormEmbedUrl: '',
-  // 通常の Google フォーム回答リンク（別タブで開くボタン用）
-  googleFormLinkUrl: '',
+  // Cloudflare Turnstile の公開サイトキー（シークレットキーは Worker Secret に格納済み）
+  turnstileSitekey: '0x4AAAAAAHJYucW54NAUWStO',
+  // Cloudflare Worker お問い合わせAPIエンドポイント
+  contactApiUrl: 'https://chiken-contact.northpole-eve.workers.dev/api/contact',
+  // Worker ヘルスチェック（設定状況の確認用）
+  contactHealthUrl: 'https://chiken-contact.northpole-eve.workers.dev/health',
   // GitHub Issues でフィードバックを受け取る場合のURL
   githubIssuesUrl: 'https://github.com/youyouboydragonOfficial/chiken-quiz/issues',
   // 将来 AdSense 導入時に変更するフラグ
