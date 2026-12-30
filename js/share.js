@@ -270,7 +270,7 @@ export function generateScoreCardDataUrl({
   // 注記（非公的・独自Web認定を明確に表示して信頼性・法令遵守を担保）
   ctx.fillStyle = '#627282';
   ctx.font = '400 13.5px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
-  ctx.fillText('※本証はオンライン学習サイト「知験 CHIKEN」による独自記録であり、公的資格・既存の各種検定団体とは関係ありません。', 86, 598);
+  ctx.fillText('※本証はオンライン学習サイト「知験 CHIKEN」による独自記録（全48分野・1,344問）であり、公的資格とは関係ありません。', 86, 598);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#163A54';

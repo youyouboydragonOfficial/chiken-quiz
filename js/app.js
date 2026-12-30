@@ -23,6 +23,7 @@ const MODE_LABELS = {
   speed: '早押し20秒',
   daily: '今日の総合テスト',
   weak: '弱点復習',
+  bookmark: 'しおり復習',
   exam: '模擬検定',
 };
 
@@ -183,6 +184,14 @@ function updateHeaderStats() {
   const weakBadge = document.getElementById('weak-count-badge');
   if (weakBadge) {
     weakBadge.textContent = String(state.wrongIds.length);
+  }
+  const bmBadge = document.getElementById('bookmark-count-badge');
+  if (bmBadge) {
+    bmBadge.textContent = String((state.bookmarks || []).length);
+  }
+  const recordsBmCount = document.getElementById('records-bm-count');
+  if (recordsBmCount) {
+    recordsBmCount.textContent = String((state.bookmarks || []).length);
   }
   const gCount = document.getElementById('stat-genre-count');
   if (gCount) gCount.textContent = `${GENRES.length}分野`;
@@ -420,6 +429,11 @@ function renderHomeArticles() {
 
 /* ---------- Quiz Engine ---------- */
 function buildQuestionPool(genreId, mode) {
+  if (mode === 'bookmark') {
+    const list = (state.bookmarks || []).map((id) => QUESTION_MAP[id]).filter(Boolean);
+    return shuffle(list).slice(0, 20).map((q) => shuffleQuestionChoices(q));
+  }
+
   if (mode === 'weak') {
     const list = state.wrongIds.map((id) => QUESTION_MAP[id]).filter(Boolean);
     return shuffle(list).slice(0, 15).map((q) => shuffleQuestionChoices(q));
@@ -458,13 +472,19 @@ function startQuiz({ genreId, mode }) {
       showToast('復習する誤答問題がまだありません。先にクイズへ挑戦しましょう。');
       return;
     }
+    if (mode === 'bookmark') {
+      showToast('しおり保存した問題がまだありません。クイズ画面右上から保存できます。');
+      return;
+    }
     showToast('該当する問題が見つかりませんでした。');
     return;
   }
 
   const genreLabel = mode === 'weak'
     ? '弱点復習セレクション'
-    : mode === 'daily'
+    : mode === 'bookmark'
+      ? 'しおり復習セレクション'
+      : mode === 'daily'
       ? `今日の総合テスト（${getTodayKey()}）`
       : genreId === 'mixed'
         ? `全${GENRES.length}ジャンル総合テスト`
@@ -636,12 +656,55 @@ function startTimerIfNeeded() {
   }, 1000);
 }
 
+function renderCbtNavStrip() {
+  const strip = document.getElementById('cbt-nav-strip');
+  if (!strip || !session) return;
+  strip.innerHTML = session.questions.map((_, i) => {
+    const rec = session.records[i];
+    let cls = 'cbt-dot';
+    if (rec) cls += rec.isCorrect ? ' is-ok' : ' is-ng';
+    else if (i === session.index) cls += ' is-current';
+    return `<span class="${cls}" aria-label="第${i + 1}問">${i + 1}</span>`;
+  }).join('');
+}
+
+function updateBookmarkButton() {
+  const btn = document.getElementById('btn-toggle-bookmark');
+  if (!btn || !session) return;
+  const q = session.questions[session.index];
+  const saved = (state.bookmarks || []).includes(q.id);
+  btn.classList.toggle('is-saved', saved);
+  btn.innerHTML = `${icon(saved ? 'bookmarkFilled' : 'bookmark')}<span>${saved ? '保存済み' : 'しおり'}</span>`;
+  btn.setAttribute('aria-pressed', String(saved));
+}
+
+function toggleCurrentBookmark() {
+  if (!session) return;
+  if (!Array.isArray(state.bookmarks)) state.bookmarks = [];
+  const q = session.questions[session.index];
+  const idx = state.bookmarks.indexOf(q.id);
+  if (idx >= 0) {
+    state.bookmarks.splice(idx, 1);
+    showToast('しおりを解除しました。');
+  } else {
+    state.bookmarks.push(q.id);
+    showToast('この問題をしおりに保存しました。');
+  }
+  checkNewAchievements();
+  saveState(state);
+  updateHeaderStats();
+  updateBookmarkButton();
+}
+
 function renderCurrentQuestion() {
   if (!session) return;
   const q = session.questions[session.index];
   session.answered = false;
   session.unlockedHints = { 1: false, 2: false, ad: false };
   session.questionStartAt = Date.now();
+
+  renderCbtNavStrip();
+  updateBookmarkButton();
 
   document.getElementById('quiz-genre-label').textContent = session.genreLabel;
   document.getElementById('quiz-mode-label').textContent = MODE_LABELS[session.mode] || session.mode;
@@ -825,6 +888,7 @@ function handleAnswer(selectedIdx, elapsedSec) {
   checkNewAchievements();
   saveState(state);
   updateHeaderStats();
+  renderCbtNavStrip();
 
   // Choice visual state
   document.querySelectorAll('#choices-grid .choice-btn').forEach((btn, idx) => {
@@ -1131,7 +1195,114 @@ function renderEncyclopedia() {
 }
 
 /* ---------- Records View ---------- */
+function renderRadarChart() {
+  const canvas = document.getElementById('radar-canvas');
+  const legend = document.getElementById('radar-legend');
+  if (!canvas || !legend) return;
+  const ctx = canvas.getContext('2d');
+  const isDark = state.theme === 'dark';
+
+  const fieldList = FIELDS.filter((f) => f.id !== 'all');
+  const values = fieldList.map((f) => {
+    let ans = 0;
+    let cor = 0;
+    for (const g of GENRES) {
+      if (g.field === f.id && state.genreStats[g.id]) {
+        ans += state.genreStats[g.id].answered;
+        cor += state.genreStats[g.id].correct;
+      }
+    }
+    const rate = ans > 0 ? Math.round((cor / ans) * 100) : 0;
+    return { id: f.id, label: f.label, answered: ans, correct: cor, rate };
+  });
+
+  legend.innerHTML = values.map((v) => `
+    <div class="radar-legend-row">
+      <span class="radar-legend-name">${escapeHtml(v.label)}</span>
+      <span class="radar-legend-val">${v.answered > 0 ? `${v.rate}%（${v.correct}/${v.answered}）` : '未受験'}</span>
+    </div>
+  `).join('');
+
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2;
+  const cy = h / 2 + 8;
+  const r = 122;
+  const n = values.length;
+  const gridStroke = isDark ? '#324150' : '#D2DAE2';
+  const labelInk = isDark ? '#C5D0DA' : '#2C3D4D';
+  const accent = isDark ? '#6FA6CA' : '#163A54';
+  const fillCol = isDark ? 'rgba(111, 166, 202, 0.24)' : 'rgba(22, 58, 84, 0.16)';
+
+  // Concentric pentagons (20/40/60/80/100%)
+  for (let ring = 1; ring <= 5; ring += 1) {
+    const rr = (r * ring) / 5;
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 1) {
+      const ang = -Math.PI / 2 + (Math.PI * 2 * i) / n;
+      const x = cx + Math.cos(ang) * rr;
+      const y = cy + Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = gridStroke;
+    ctx.lineWidth = ring === 5 ? 1.4 : 1;
+    ctx.stroke();
+  }
+
+  // Axis lines & labels
+  ctx.font = '600 13px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < n; i += 1) {
+    const ang = -Math.PI / 2 + (Math.PI * 2 * i) / n;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+    ctx.strokeStyle = gridStroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const lx = cx + Math.cos(ang) * (r + 30);
+    const ly = cy + Math.sin(ang) * (r + 24);
+    ctx.fillStyle = labelInk;
+    ctx.fillText(values[i].label.split('・')[0], lx, ly);
+  }
+
+  // Data polygon
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const ang = -Math.PI / 2 + (Math.PI * 2 * i) / n;
+    const dist = (r * Math.max(v.answered > 0 ? 4 : 0, v.rate)) / 100;
+    const x = cx + Math.cos(ang) * dist;
+    const y = cy + Math.sin(ang) * dist;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = fillCol;
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Data vertices
+  values.forEach((v, i) => {
+    if (v.answered === 0) return;
+    const ang = -Math.PI / 2 + (Math.PI * 2 * i) / n;
+    const dist = (r * Math.max(4, v.rate)) / 100;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 4, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+  });
+}
+
 function renderRecords() {
+  renderRadarChart();
   const acc = state.stats.totalAnswered > 0
     ? Math.round((state.stats.totalCorrect / state.stats.totalAnswered) * 100)
     : 0;
@@ -1302,6 +1473,7 @@ function bindEvents() {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     saveState(state);
     applyTheme();
+    if (currentView === 'records') renderRadarChart();
   });
 
   document.getElementById('sound-toggle').addEventListener('click', () => {
@@ -1328,6 +1500,8 @@ function bindEvents() {
         startQuiz({ genreId: 'mixed', mode: 'daily' });
       } else if (selectedMode === 'weak') {
         startQuiz({ genreId: 'mixed', mode: 'weak' });
+      } else if (selectedMode === 'bookmark') {
+        startQuiz({ genreId: 'mixed', mode: 'bookmark' });
       }
     });
   });
@@ -1348,6 +1522,10 @@ function bindEvents() {
 
   // Quiz actions
   document.getElementById('quiz-exit-btn').addEventListener('click', () => navigate('home'));
+  document.getElementById('btn-toggle-bookmark').addEventListener('click', toggleCurrentBookmark);
+  document.getElementById('btn-start-bookmark-from-records').addEventListener('click', () => {
+    startQuiz({ genreId: 'mixed', mode: 'bookmark' });
+  });
   document.getElementById('btn-unlock-hint-1').addEventListener('click', () => unlockHint(1));
   document.getElementById('btn-unlock-hint-2').addEventListener('click', () => unlockHint(2));
   document.getElementById('btn-unlock-hint-ad').addEventListener('click', openAdModal);

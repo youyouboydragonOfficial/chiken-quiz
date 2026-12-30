@@ -1261,6 +1261,155 @@ a {
   border-radius: var(--radius-sm);
 }
 
+.bookmark-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.bookmark-btn:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.bookmark-btn.is-saved {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+}
+
+.bookmark-btn .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.cbt-nav-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.cbt-dot {
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border-radius: 3px;
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+}
+
+.cbt-dot.is-current {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.cbt-dot.is-ok {
+  border-color: var(--state-correct);
+  background: var(--state-correct-soft);
+  color: var(--state-correct);
+}
+
+.cbt-dot.is-ng {
+  border-color: var(--state-incorrect);
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect);
+}
+
+.radar-panel {
+  margin-bottom: 0;
+}
+
+.radar-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.radar-panel-head .panel-title {
+  margin-bottom: 4px;
+}
+
+.radar-panel-head .panel-desc {
+  margin-bottom: 0;
+}
+
+.radar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.radar-canvas {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.radar-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.radar-legend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.radar-legend-name {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.radar-legend-val {
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+@media (max-width: 820px) {
+  .radar-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+#bookmark-count-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 5px;
+  margin-left: 3px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.18);
+}
+
 .question-id {
   margin-left: auto;
   font-size: 12px;

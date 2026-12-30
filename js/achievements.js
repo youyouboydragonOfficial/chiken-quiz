@@ -85,15 +85,27 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'genres_all',
-    title: '全36ジャンル踏破',
-    desc: '全36ジャンルで1問以上解答する',
-    check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 36,
+    title: '全48分野踏破',
+    desc: '全48分野で1問以上解答する',
+    check: (s) => Object.keys(s.genreStats).filter((k) => s.genreStats[k].answered > 0).length >= 48,
   },
   {
     id: 'answer_500',
-    title: '千問への旅人',
+    title: '五百問突破',
     desc: '累計500問に解答する',
     check: (s) => s.stats.totalAnswered >= 500,
+  },
+  {
+    id: 'answer_1000',
+    title: '千問達成の碩学',
+    desc: '累計1,000問に解答する',
+    check: (s) => s.stats.totalAnswered >= 1000,
+  },
+  {
+    id: 'bookmark_user',
+    title: 'しおりの活用',
+    desc: '気になる問題をブックマーク保存する',
+    check: (s) => (s.bookmarks?.length || 0) >= 1,
   },
   {
     id: 'malware_expert',

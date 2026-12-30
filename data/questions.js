@@ -10,6 +10,9 @@ import { QUESTIONS_G36_A } from './questions-g36-a.js';
 import { QUESTIONS_G36_B } from './questions-g36-b.js';
 import { QUESTIONS_G36_C } from './questions-g36-c.js';
 import { QUESTIONS_G36_D } from './questions-g36-d.js';
+import { QUESTIONS_G48_A } from './questions-g48-a.js';
+import { QUESTIONS_G48_B } from './questions-g48-b.js';
+import { QUESTIONS_G48_C } from './questions-g48-c.js';
 
 export const ALL_QUESTIONS = [
   ...QUESTIONS_TECH,
@@ -24,6 +27,9 @@ export const ALL_QUESTIONS = [
   ...QUESTIONS_G36_B,
   ...QUESTIONS_G36_C,
   ...QUESTIONS_G36_D,
+  ...QUESTIONS_G48_A,
+  ...QUESTIONS_G48_B,
+  ...QUESTIONS_G48_C,
 ];
 
 export const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, q]));

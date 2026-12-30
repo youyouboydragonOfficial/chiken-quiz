@@ -35,6 +35,7 @@ export function createDefaultState() {
     unlockedAchievements: [],
     dailyHeroAnswers: {},
     passedGrades: {},
+    bookmarks: [],
   };
 }
 
@@ -56,6 +57,7 @@ export function loadState() {
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
       dailyHeroAnswers: parsed.dailyHeroAnswers || {},
       passedGrades: parsed.passedGrades || {},
+      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
     };
   } catch {
     return createDefaultState();

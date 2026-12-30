@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>知験 CHIKEN | 総合知識能力評価・全36分野1,104問</title>
-  <meta name="description" content="知験（CHIKEN）は、独自の級位別模擬検定（5級〜1級）と全36分野1,104問を備えたオンライン知識クイズ・解説アーカイブです。">
+  <title>知験 CHIKEN | 総合知識能力評価・全48分野1,344問</title>
+  <meta name="description" content="知験（CHIKEN）は、独自の級位別模擬検定（5級〜1級）と全48分野1,344問・解説図鑑12記事を備えたオンライン知識クイズ・解説アーカイブです。">
   <meta property="og:title" content="知験 CHIKEN | 総合知識能力評価・模擬検定＆解説アーカイブ">
-  <meta property="og:description" content="5級〜1級の独自模擬検定と全36分野1,104問に挑戦。合格通知証PNG発行・X投稿対応。">
+  <meta property="og:description" content="5級〜1級の独自模擬検定と全48分野1,344問に挑戦。成績レーダーチャート・しおり復習・合格通知証PNG発行・X投稿対応。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#1B4965">
@@ -22,7 +22,7 @@
   <div class="utility-bar">
     <div class="utility-inner">
       <span>総合知識能力評価・オンライン学習アーカイブ（独立運営・無料公開）</span>
-      <span class="utility-meta">全36分野 / 1,104問収録</span>
+      <span class="utility-meta">全48分野 / 1,344問 / 図鑑12記事</span>
     </div>
   </div>
 
@@ -60,7 +60,7 @@
     </div>
 
     <div class="mobile-drawer" id="mobile-drawer" hidden>
-      <button type="button" class="mobile-nav-link" data-nav="home">クイズ一覧（36ジャンル）</button>
+      <button type="button" class="mobile-nav-link" data-nav="home">検定・分野一覧（48分野）</button>
       <button type="button" class="mobile-nav-link" data-nav="encyclopedia">図鑑・解説ライブラリ</button>
       <button type="button" class="mobile-nav-link" data-nav="records">記録・実績・ポイント履歴</button>
       <button type="button" class="mobile-nav-link" data-nav="about">当サイトについて</button>
@@ -76,7 +76,7 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <h1 class="hero-title">確かな知識を、測り、極める。</h1>
-            <p class="hero-lead">IT・科学・歴史・社会・文化・生活まで全36分野・<strong id="hero-lead-count">1,104問</strong>を体系収録。独自の<strong>知験5級〜1級</strong>の模擬検定で現在の到達度を測れます。</p>
+            <p class="hero-lead">IT・科学・歴史・社会・文化・生活まで全48分野・<strong id="hero-lead-count">1,344問</strong>を体系収録。独自の<strong>知験5級〜1級</strong>の模擬検定で現在の到達度を測れます。</p>
             <div class="hero-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-scroll-exams">
                 <span id="hero-play-icon" aria-hidden="true"></span>
@@ -91,11 +91,11 @@
               </div>
               <div>
                 <dt>収録規模</dt>
-                <dd id="stat-question-count">1,104問</dd>
+                <dd id="stat-question-count">1,344問</dd>
               </div>
               <div>
                 <dt>収録分野</dt>
-                <dd id="stat-genre-count">36分野</dd>
+                <dd id="stat-genre-count">48分野</dd>
               </div>
               <div>
                 <dt>累計正答率</dt>
@@ -116,7 +116,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">級位別 模擬検定</h2>
-              <p class="section-subtitle">全36分野から難易度配分して出題。基準点到達で「合格通知証（PNG）」を発行します。</p>
+              <p class="section-subtitle">全48分野から難易度配分して出題。基準点到達で「合格通知証（PNG）」を発行します。</p>
             </div>
             <span class="exam-note-pill">独自Web学習認定</span>
           </div>
@@ -144,6 +144,7 @@
               <button type="button" class="pill-btn" data-mode="speed">早押し20秒</button>
               <button type="button" class="pill-btn" data-mode="daily">今日の総合</button>
               <button type="button" class="pill-btn" data-mode="weak">弱点復習 <span id="weak-count-badge">0</span></button>
+              <button type="button" class="pill-btn" data-mode="bookmark">しおり復習 <span id="bookmark-count-badge">0</span></button>
             </div>
 
             <div class="diff-chips" id="difficulty-chips" role="group" aria-label="難易度フィルタ">
@@ -199,11 +200,14 @@
           <div class="progress-fill" id="quiz-progress-fill"></div>
         </div>
 
+        <div class="cbt-nav-strip" id="cbt-nav-strip" aria-label="解答状況ナビ"></div>
+
         <article class="quiz-sheet" id="quiz-sheet">
           <div class="question-meta-row">
             <span class="badge-plain" id="q-difficulty">標準</span>
             <span class="badge-plain" id="q-type">基礎</span>
             <span class="question-id" id="q-id">ID: 000</span>
+            <button type="button" class="bookmark-btn" id="btn-toggle-bookmark" aria-label="しおりに保存" title="あとで復習できるようしおりに保存"></button>
           </div>
 
           <h2 class="question-text" id="q-text">問題を読み込んでいます…</h2>
@@ -388,9 +392,23 @@
 
         <div class="stats-overview-grid" id="records-overview"></div>
 
-        <div class="records-columns">
+        <section class="panel-box radar-panel">
+          <div class="radar-panel-head">
+            <div>
+              <h3 class="panel-title">5分野バランス・レーダーチャート</h3>
+              <p class="panel-desc">分野別の正答率（％）を公式成績票風に可視化しています。</p>
+            </div>
+            <button type="button" class="btn btn-outline-sm" id="btn-start-bookmark-from-records">しおり問題を解く（<span id="records-bm-count">0</span>問）</button>
+          </div>
+          <div class="radar-layout">
+            <canvas id="radar-canvas" class="radar-canvas" width="460" height="360" aria-label="5分野別正答率レーダーチャート"></canvas>
+            <div class="radar-legend" id="radar-legend"></div>
+          </div>
+        </section>
+
+        <div class="records-columns section-gap">
           <section class="panel-box">
-            <h3 class="panel-title">ジャンル別習熟度（全36分野）</h3>
+            <h3 class="panel-title">分野別習熟度（全48分野）</h3>
             <div class="mastery-list" id="mastery-list"></div>
           </section>
 
@@ -401,7 +419,7 @@
         </div>
 
         <section class="panel-box section-gap">
-          <h3 class="panel-title">獲得実績（全18種）</h3>
+          <h3 class="panel-title">獲得実績（全20種）</h3>
           <div class="achievements-grid" id="achievements-grid"></div>
         </section>
 
@@ -443,7 +461,7 @@
     <section class="view" id="view-about" aria-label="当サイトについて" hidden>
       <div class="container doc-shell">
         <h2 class="page-title">当サイトについて</h2>
-        <p class="doc-lead">「知験（CHIKEN）」は、AI・セキュリティ・マルウェア診断から科学・恐竜・神話・哲学・心理学・防災・日常雑学まで、全36分野1,104問と独自の級位別模擬検定（5級〜1級）を備えたオンライン学習アーカイブです。</p>
+        <p class="doc-lead">「知験（CHIKEN）」は、AI・セキュリティ・マルウェア診断から科学・恐竜・神話・哲学・心理学・防災・日常雑学まで、全48分野1,344問と独自の級位別模擬検定（5級〜1級）を備えたオンライン学習アーカイブです。</p>
         <h3>独立運営・非公的認定についての明記</h3>
         <p>当サイトおよび当サイト内の「知験 5級〜1級」・合格通知証・称号は、個人プロジェクトによる<strong>独自のオンライン学習コンテンツ</strong>です。公的機関や既存の各種資格・検定団体（語学・漢字・情報処理等の各検定）とは一切関係がなく、公的資格を付与するものではありません。</p>
         <h3>著作権・商標権への配慮</h3>
@@ -554,7 +572,7 @@
           <span class="footer-emblem" id="footer-emblem" aria-hidden="true"></span>
           <span>知験 CHIKEN</span>
         </div>
-        <p class="footer-copy">総合知識能力評価・オンライン学習アーカイブ（全36分野・1,104問）。当サイトは独立運営の学習企画であり、公的機関・既存の各種検定団体とは無関係です。</p>
+        <p class="footer-copy">総合知識能力評価・オンライン学習アーカイブ（全48分野・1,344問・解説図鑑12記事）。当サイトは独立運営の学習企画であり、公的機関・既存の各種検定団体とは無関係です。</p>
       </div>
 
       <div class="footer-links">
