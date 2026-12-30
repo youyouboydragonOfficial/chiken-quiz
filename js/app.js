@@ -18,10 +18,10 @@ import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js'
 import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js';
 
 const MODE_LABELS = {
-  standard: '通常10問',
-  study: 'じっくり20問',
+  standard: '通常演習',
+  study: 'じっくり解説',
   speed: '早押し20秒',
-  daily: '今日の総合テスト',
+  daily: '今日の総合30問',
   weak: '弱点復習',
   bookmark: 'しおり復習',
   exam: '模擬検定',
@@ -40,6 +40,7 @@ let currentView = 'home';
 let selectedField = 'all';
 let selectedDifficulty = 'all';
 let selectedMode = 'standard';
+let selectedCount = '20';
 let searchQuery = '';
 let activeArticleId = ENCYCLOPEDIA_ARTICLES[0].id;
 
@@ -57,6 +58,11 @@ function escapeHtml(str) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+// バッククォート囲みだけを安全に <code> へ変換（XSS対策のため先に escapeHtml）
+function formatRichText(str) {
+  return escapeHtml(str).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 }
 
 function seededRandom(seedStr) {
@@ -431,17 +437,19 @@ function renderHomeArticles() {
 function buildQuestionPool(genreId, mode) {
   if (mode === 'bookmark') {
     const list = (state.bookmarks || []).map((id) => QUESTION_MAP[id]).filter(Boolean);
-    return shuffle(list).slice(0, 20).map((q) => shuffleQuestionChoices(q));
+    const maxB = selectedCount === 'all' ? list.length : Math.min(list.length, Number(selectedCount) || 30);
+    return shuffle(list).slice(0, maxB).map((q) => shuffleQuestionChoices(q));
   }
 
   if (mode === 'weak') {
     const list = state.wrongIds.map((id) => QUESTION_MAP[id]).filter(Boolean);
-    return shuffle(list).slice(0, 15).map((q) => shuffleQuestionChoices(q));
+    const maxW = selectedCount === 'all' ? list.length : Math.min(list.length, Number(selectedCount) || 30);
+    return shuffle(list).slice(0, maxW).map((q) => shuffleQuestionChoices(q));
   }
 
   if (mode === 'daily') {
     const rand = seededRandom(`daily-set-${getTodayKey()}`);
-    return shuffle(ALL_QUESTIONS, rand).slice(0, 10).map((q) => shuffleQuestionChoices(q, rand));
+    return shuffle(ALL_QUESTIONS, rand).slice(0, 30).map((q) => shuffleQuestionChoices(q, rand));
   }
 
   let pool = genreId === 'mixed' ? [...ALL_QUESTIONS] : getQuestionsByGenre(genreId);
@@ -455,8 +463,13 @@ function buildQuestionPool(genreId, mode) {
   const seen = shuffle(pool.filter((q) => state.seenIds.includes(q.id)));
   const ordered = [...unseen, ...seen];
 
-  const count = mode === 'study' ? 20 : 10;
-  return ordered.slice(0, count).map((q) => shuffleQuestionChoices(q));
+  if (selectedCount === 'all') {
+    // 総合（mixed）の全問は最大100問までに抑えてブラウザ負荷を安定化
+    const cap = genreId === 'mixed' ? 100 : ordered.length;
+    return ordered.slice(0, cap).map((q) => shuffleQuestionChoices(q));
+  }
+  const count = Number(selectedCount) || 20;
+  return ordered.slice(0, Math.min(ordered.length, count)).map((q) => shuffleQuestionChoices(q));
 }
 
 function getHintCosts(question) {
@@ -725,12 +738,12 @@ function renderCurrentQuestion() {
   document.getElementById('q-difficulty').textContent = DIFF_LABELS[q.difficulty] || '標準';
   document.getElementById('q-type').textContent = q.type || '知識';
   document.getElementById('q-id').textContent = `ID: ${q.id}`;
-  document.getElementById('q-text').textContent = q.question;
+  document.getElementById('q-text').innerHTML = formatRichText(q.question);
 
   const scenarioBox = document.getElementById('q-scenario');
   if (q.scenario) {
     scenarioBox.hidden = false;
-    document.getElementById('q-scenario-text').textContent = q.scenario;
+    document.getElementById('q-scenario-text').innerHTML = formatRichText(q.scenario);
   } else {
     scenarioBox.hidden = true;
   }
@@ -739,7 +752,7 @@ function renderCurrentQuestion() {
   choicesGrid.innerHTML = q.choices.map((text, idx) => `
     <button type="button" class="choice-btn" data-choice="${idx}">
       <span class="choice-key">${KEY_LABELS[idx]}</span>
-      <span>${escapeHtml(text)}</span>
+      <span>${formatRichText(text)}</span>
     </button>
   `).join('');
 
@@ -806,7 +819,7 @@ function unlockHint(level) {
     playTone('click');
 
     const textEl = document.getElementById(`hint-text-${level}`);
-    textEl.textContent = level === 1 ? q.hint1 : q.hint2;
+    textEl.innerHTML = formatRichText(level === 1 ? q.hint1 : q.hint2);
     textEl.hidden = false;
     const btn = document.getElementById(`btn-unlock-hint-${level}`);
     btn.style.display = 'none';
@@ -835,7 +848,7 @@ function revealAdPreviewHint() {
   saveState(state);
 
   const textEl = document.getElementById('hint-text-ad');
-  textEl.textContent = `【確認用プレビュー】${q.hintDeep}`;
+  textEl.innerHTML = `【確認用プレビュー】${formatRichText(q.hintDeep)}`;
   textEl.hidden = false;
   document.getElementById('btn-unlock-hint-ad').style.display = 'none';
   showToast('広告機能は実装未定のため、確認用プレビューを表示しました。');
@@ -912,8 +925,8 @@ function handleAnswer(selectedIdx, elapsedSec) {
   verdictEl.textContent = isTimeout ? '時間切れ（不正解）' : isCorrect ? '正解' : '不正解';
   verdictEl.className = `feedback-verdict ${isCorrect ? 'is-correct' : 'is-wrong'}`;
   document.getElementById('feedback-kp').textContent = breakdown;
-  document.getElementById('feedback-correct-answer').textContent = `正答: ${KEY_LABELS[q.answer]}. ${q.choices[q.answer]}`;
-  document.getElementById('feedback-exp-text').textContent = q.explanation;
+  document.getElementById('feedback-correct-answer').innerHTML = `正答: ${KEY_LABELS[q.answer]}. ${formatRichText(q.choices[q.answer])}`;
+  document.getElementById('feedback-exp-text').innerHTML = formatRichText(q.explanation);
 
   const triviaWrap = document.getElementById('feedback-trivia');
   if (q.trivia) {
@@ -1506,10 +1519,17 @@ function bindEvents() {
     });
   });
 
-  // Search & Difficulty
+  // Search, Count & Difficulty
   document.getElementById('genre-search').addEventListener('input', (e) => {
     searchQuery = e.target.value;
     renderGenreGrid();
+  });
+
+  document.querySelectorAll('#count-chips .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      selectedCount = chip.dataset.count;
+      document.querySelectorAll('#count-chips .chip').forEach((c) => c.classList.toggle('is-active', c === chip));
+    });
   });
 
   document.querySelectorAll('#difficulty-chips .chip').forEach((chip) => {

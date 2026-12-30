@@ -34,7 +34,7 @@ export const QUESTIONS_HUMANITIES = [
   {
     id: 'hjp-04', genre: 'history_jp', difficulty: 1, type: '江戸',
     question: '江戸時代、幕府が全国の大名を一定期間ごとに江戸と領地で往復させ、財力を削ぎ統制を図った制度はどれか。',
-    choices: ['参勤交代', '楽市楽座', '五稜郭', '太閤検地'],
+    choices: ['参勤交代', '楽市楽座', '徳政令', '太閤検地'],
     answer: 0,
     hint1: '3代将軍・徳川家光の時代に制度化されました。',
     hint2: '大名の妻子を江戸に住まわせるルールも含まれました。',
@@ -69,7 +69,7 @@ export const QUESTIONS_HUMANITIES = [
     hint1: '50歳を過ぎてから江戸で天文学を学び、測量に出発しました。',
     hint2: '千葉県の佐原出身の豪商でした。',
     hintDeep: '「伊能図」で知られる「伊能忠敬」です。',
-    explanation: '伊能忠敬は地球の子午線1度の長さを求めるという目的から実測を始め、現在から見ても驚くほど精度の高い日本沿岸地図を完成させました。',
+    explanation: '伊能忠敬は地球の子午線1度の長さを求めるという目的から実測を始め、没後に高橋景保らが取りまとめ、1821年に現在から見ても驚くほど精度の高い日本沿岸地図を完成させました。',
   },
   {
     id: 'hjp-08', genre: 'history_jp', difficulty: 2, type: '近代',
@@ -284,7 +284,7 @@ export const QUESTIONS_HUMANITIES = [
     explanation: 'オルドリンは2番目に月面に降り立った飛行士です。アポロ計画は宇宙開発だけでなく半導体・コンピューター技術の飛躍的発展も促しました。',
   },
   {
-    id: 'hwd-13', genre: 'history_world', difficulty: 2, type: '古代',
+    id: 'hwd-13', genre: 'history_world', difficulty: 2, type: '近世',
     question: '14世紀以降のイタリアから広がった、古代ギリシャ・ローマ文化の復興と人間中心の思想を軸とする運動を何と呼ぶか。',
     choices: ['ルネサンス', '啓蒙思想', '帝国主義', '冷戦'],
     answer: 0,
@@ -316,7 +316,7 @@ export const QUESTIONS_HUMANITIES = [
   {
     id: 'hwd-16', genre: 'history_world', difficulty: 2, type: '現代',
     question: '第二次世界大戦後の1945年に発足し、現在も国際平和と安全の維持を目的とする世界最大級の国際機関はどれか。',
-    choices: ['国際連合（UN）', 'EU（欧州連合）', 'WHO単独', 'ASEAN'],
+    choices: ['国際連合（UN）', 'EU（欧州連合）', 'NATO（北大西洋条約機構）', 'ASEAN'],
     answer: 0,
     hint1: '本部はアメリカ・ニューヨークにあります。',
     hint2: '加盟国は190か国以上にのぼります。',
@@ -446,7 +446,7 @@ export const QUESTIONS_HUMANITIES = [
     explanation: '日本の東西南北端を囲む海域は広大な排他的経済水域（EEZ）を形成しており、面積は世界トップクラスです。',
   },
   {
-    id: 'geo-13', genre: 'geography', difficulty: 3, type: '資源',
+    id: 'geo-13', genre: 'geography', difficulty: 3, type: '気候',
     question: 'アフリカ大陸に多く分布する「サバナ気候（Aw）」に見られる季節変化として正しいものはどれか。',
     choices: ['夏（太陽高度が高い時期）に雨季、冬に乾季がはっきり分かれる', '冬だけ大雨になる', '1年中乾季', '1年中雪が降る'],
     answer: 0,
@@ -598,8 +598,8 @@ export const QUESTIONS_HUMANITIES = [
     explanation: '価格が需要と供給のバランスを調整する働きを「市場メカニズム（価格の自動調整機能）」と呼び、アダム・スミスは「神の見えざる手」と表現しました。',
   },
   {
-    id: 'eco-12', genre: 'economy', difficulty: 3, type: '法律',
-    question: '「ある契約を結ぶと、別の契約や選択肢を断念せざるを得ないために失われる利益」を指す経済学の重要概念はどれか。',
+    id: 'eco-12', genre: 'economy', difficulty: 3, type: '経済学',
+    question: '「ある選択肢を選ぶと、別の選択肢を断念せざるを得ないために失われる利益」を指す経済学の重要概念はどれか。',
     choices: ['機会費用（オポチュニティコスト）', '固定費', '変動費', 'サンクコスト'],
     answer: 0,
     hint1: '例えば「大学に進学せず働いていたら得られたはずの収入」などを指します。',
@@ -677,7 +677,7 @@ export const QUESTIONS_HUMANITIES = [
     hint1: '二重敬語（敬語を重ねすぎる表現）を避けたものを選んでください。',
     hint2: '「おっしゃる」だけで十分な尊敬語になっています。',
     hintDeep: '「おっしゃられる」「ご拝見」は誤用・過剰表現で、「おっしゃる通りです」が正解です。',
-    explanation: '「おっしゃる」に「られる」を付けると二重敬語になります。また「拝見する」は謙譲語なので相手には「ご覧になる／ご確認ください」を使います。',
+    explanation: '「おっしゃる」に「られる」を付けると二重敬語になります。また「拝見する」は謙譲語なので相手には「ご覧になる／ご確認ください」を使います。「伺わせていただきます」も許可が必要な場面以外では過剰な表現になりやすいため「私が伺います」が自然です。',
   },
   {
     id: 'lng-04', genre: 'language', difficulty: 2, type: '語彙',
@@ -760,14 +760,14 @@ export const QUESTIONS_HUMANITIES = [
     explanation: '韓愈の助言で「敲（たたく）」に決まりました。現在では文章や企画の表現を何度も練って良くすることを推敲と言います。',
   },
   {
-    id: 'lng-12', genre: 'language', difficulty: 1, type: '同音異義',
-    question: '「計画を＿＿する」に「完成した状態へ近づけ、十分に整える／実行へ移す」ではなく「厳しく調査して正誤を確かめる」意味で当てはまる漢字はどれか。',
-    choices: ['検証', '懸賞', '現象', '健勝'],
+    id: 'lng-12', genre: 'language', difficulty: 1, type: '同音異義・類音',
+    question: '「事実かどうかを厳しく調査して正誤を確かめる」という意味で、次の漢字のうち正しいものはどれか。',
+    choices: ['検証', '顕彰', '懸賞', '健勝'],
     answer: 0,
     hint1: '実験やテストなどで事実かどうかを確かめるときに使います。',
     hint2: '「検査」の「検」と「証明」の「証」です。',
     hintDeep: '調べて裏付けるという意味の「検証」です。',
-    explanation: '「懸賞」はクイズや応募の賞品、「現象」は目に見える出来事、「健勝」は健康で達者な様子（手紙の結び）です。',
+    explanation: '「顕彰」は功績をたたえ広く知らせること、「懸賞」はクイズや応募の賞品、「健勝」は健康で達者な様子（手紙の結び）です。',
   },
   {
     id: 'lng-13', genre: 'language', difficulty: 2, type: '慣用句',
@@ -781,7 +781,7 @@ export const QUESTIONS_HUMANITIES = [
   },
   {
     id: 'lng-14', genre: 'language', difficulty: 3, type: '言葉',
-    question: '同じ音を含む言葉なのに、「やまいだれ」のない「病」ではなく「ことば」の分野で「言ったことがそのまま現実になる」という日本の古い観念は何か。',
+    question: '言葉には霊的な力が宿り、口に出したことが現実になりやすいとする日本古来の観念を何と呼ぶか。',
     choices: ['言霊（ことだま）', '風流', '侘び寂び', '判官びいき'],
     answer: 0,
     hint1: '「言葉に宿る霊的な力」という意味です。',

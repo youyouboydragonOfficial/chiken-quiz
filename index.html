@@ -82,7 +82,7 @@
                 <span id="hero-play-icon" aria-hidden="true"></span>
                 <span>級別 模擬検定を受ける</span>
               </button>
-              <button type="button" class="btn btn-secondary btn-lg" id="btn-start-mixed">総合10問に挑戦</button>
+              <button type="button" class="btn btn-secondary btn-lg" id="btn-start-mixed">総合20問に挑戦</button>
             </div>
             <dl class="hero-summary" aria-label="現在の記録">
               <div>
@@ -139,20 +139,31 @@
           <div class="controls-row">
             <div class="mode-pills" id="mode-grid" role="group" aria-label="出題モード">
               <span class="ctrl-label">モード</span>
-              <button type="button" class="pill-btn is-selected" data-mode="standard">通常10問</button>
-              <button type="button" class="pill-btn" data-mode="study">じっくり20問</button>
+              <button type="button" class="pill-btn is-selected" data-mode="standard">通常演習</button>
+              <button type="button" class="pill-btn" data-mode="study">じっくり解説</button>
               <button type="button" class="pill-btn" data-mode="speed">早押し20秒</button>
-              <button type="button" class="pill-btn" data-mode="daily">今日の総合</button>
+              <button type="button" class="pill-btn" data-mode="daily">今日の総合30問</button>
               <button type="button" class="pill-btn" data-mode="weak">弱点復習 <span id="weak-count-badge">0</span></button>
               <button type="button" class="pill-btn" data-mode="bookmark">しおり復習 <span id="bookmark-count-badge">0</span></button>
             </div>
 
-            <div class="diff-chips" id="difficulty-chips" role="group" aria-label="難易度フィルタ">
-              <span class="ctrl-label">難易度</span>
-              <button type="button" class="chip is-active" data-diff="all">すべて</button>
-              <button type="button" class="chip" data-diff="1">基礎</button>
-              <button type="button" class="chip" data-diff="2">標準</button>
-              <button type="button" class="chip" data-diff="3">応用</button>
+            <div class="controls-right-group">
+              <div class="diff-chips" id="count-chips" role="group" aria-label="出題数">
+                <span class="ctrl-label">出題数</span>
+                <button type="button" class="chip" data-count="10">10問</button>
+                <button type="button" class="chip is-active" data-count="20">20問</button>
+                <button type="button" class="chip" data-count="30">30問</button>
+                <button type="button" class="chip" data-count="50">50問</button>
+                <button type="button" class="chip" data-count="all">全問</button>
+              </div>
+
+              <div class="diff-chips" id="difficulty-chips" role="group" aria-label="難易度フィルタ">
+                <span class="ctrl-label">難易度</span>
+                <button type="button" class="chip is-active" data-diff="all">すべて</button>
+                <button type="button" class="chip" data-diff="1">基礎</button>
+                <button type="button" class="chip" data-diff="2">標準</button>
+                <button type="button" class="chip" data-diff="3">応用</button>
+              </div>
             </div>
           </div>
         </div>

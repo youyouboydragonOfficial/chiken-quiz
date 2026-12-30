@@ -130,6 +130,15 @@ a {
   color: var(--accent-primary);
 }
 
+.inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-line);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
 .ico {
   width: 18px;
   height: 18px;
@@ -901,7 +910,14 @@ a {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px 16px;
+}
+
+.controls-right-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
 }
 
 .mode-pills,
