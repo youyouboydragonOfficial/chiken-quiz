@@ -1890,17 +1890,21 @@ function showContactStatus(message, kind) {
 
 /* ---------- Events & Init ---------- */
 function bindEvents() {
-  document.getElementById('header-emblem').innerHTML = brandEmblem();
-  document.getElementById('footer-emblem').innerHTML = brandEmblem();
-  document.getElementById('header-coin-icon').innerHTML = icon('coin');
-  document.getElementById('hero-play-icon').innerHTML = icon('play');
-  document.getElementById('search-icon-slot').innerHTML = icon('search');
-  document.getElementById('hint-bulb-icon').innerHTML = icon('bulb');
-  document.getElementById('hint-chevron-slot').innerHTML = icon('chevronDown');
-  document.getElementById('quiz-exit-btn').innerHTML = `${icon('arrowLeft')}<span>一覧に戻る</span>`;
-  document.getElementById('x-logo-slot').innerHTML = icon('xLogo');
-  document.getElementById('mobile-menu-btn').innerHTML = icon('menu');
-  document.getElementById('ad-modal-close').innerHTML = icon('x');
+  const setSlot = (id, html) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  };
+  setSlot('header-emblem', brandEmblem());
+  setSlot('footer-emblem', brandEmblem());
+  setSlot('header-coin-icon', icon('coin'));
+  setSlot('hero-play-icon', icon('play'));
+  setSlot('search-icon-slot', icon('search'));
+  setSlot('hint-bulb-icon', icon('bulb'));
+  setSlot('hint-chevron-slot', icon('chevronDown'));
+  setSlot('quiz-exit-btn', `${icon('arrowLeft')}<span>一覧に戻る</span>`);
+  setSlot('x-logo-slot', icon('xLogo'));
+  setSlot('mobile-menu-btn', icon('menu'));
+  setSlot('ad-modal-close', icon('x'));
 
   document.getElementById('hint-toggle-btn').addEventListener('click', () => {
     const list = document.getElementById('hint-list');
