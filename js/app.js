@@ -1576,9 +1576,7 @@ function renderEncyclopedia() {
     btn.addEventListener('click', () => {
       activeArticleId = btn.dataset.articleId;
       renderEncyclopedia();
-      if (window.innerWidth <= 900) {
-        articleEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      articleEl.scrollIntoView({ behavior: 'instant', block: 'start' });
     });
   });
 
@@ -1952,10 +1950,16 @@ function bindEvents() {
 
   // Theme & sound toggles
   document.getElementById('theme-toggle').addEventListener('click', () => {
+    document.documentElement.classList.add('theme-switching');
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     saveState(state);
     applyTheme();
     if (currentView === 'records') renderRadarChart();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.remove('theme-switching');
+      });
+    });
   });
 
   document.getElementById('sound-toggle').addEventListener('click', () => {

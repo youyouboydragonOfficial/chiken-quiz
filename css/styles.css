@@ -2063,8 +2063,7 @@ a {
   border: 1px solid var(--border-line);
   border-radius: var(--radius-md);
   padding: 32px;
-  position: sticky;
-  top: 88px;
+  scroll-margin-top: 88px;
 }
 
 .ency-meta {
@@ -2918,6 +2917,12 @@ button.cbt-dot {
 [data-theme="dark"] .streak-cell.lv-3 { background: #4A7FA4; }
 [data-theme="dark"] .streak-cell.lv-4 { background: #7AB1D6; }
 
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 .cert-badge-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3038,10 +3043,6 @@ button.cbt-dot {
     grid-template-columns: 1fr;
   }
 
-  .encyclopedia-article {
-    position: static;
-  }
-
   .flagship-certs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3058,6 +3059,47 @@ button.cbt-dot {
 @media (max-width: 600px) {
   .container {
     padding: 0 16px;
+  }
+
+  .header-inner {
+    height: 60px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-emblem {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-jp {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .kp-pill {
+    padding: 5px 8px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
   }
 
   .genre-grid,
