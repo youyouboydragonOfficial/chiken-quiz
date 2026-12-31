@@ -324,7 +324,7 @@ function renderHeroDailyQuestion() {
         if (idx === picked.answer) cls += ' is-correct';
         else if (idx === answeredRecord.selected) cls += ' is-wrong';
       }
-      return `<button type="button" class="${cls}" data-hero-choice="${idx}" ${disabled}>${escapeHtml(KEY_LABELS[idx])}. ${escapeHtml(c)}</button>`;
+      return `<button type="button" class="${cls}" data-hero-choice="${idx}" ${disabled}>${escapeHtml(KEY_LABELS[idx])}. ${formatRichText(c)}</button>`;
     })
     .join('');
 
@@ -334,7 +334,7 @@ function renderHeroDailyQuestion() {
     noteHtml = `
       <div class="daily-result-note">
         <strong>${isOk ? '正解です！' : '惜しい！不正解です。'}</strong>
-        ${escapeHtml(picked.explanation)}
+        ${formatRichText(picked.explanation)}
       </div>`;
   }
 
@@ -692,13 +692,23 @@ function renderResumeBanner() {
 function resumeSavedSession() {
   const saved = state.inProgressSession;
   if (!saved || !Array.isArray(saved.questions) || saved.questions.length === 0) return;
+  let resumeIdx = Number.isInteger(saved.index) ? saved.index : 0;
+  if (!saved.cbtMode && Array.isArray(saved.records) && saved.records.length > resumeIdx) {
+    resumeIdx = saved.records.length;
+  }
   session = {
     ...saved,
+    index: Math.min(resumeIdx, saved.questions.length - 1),
     exam: saved.examId ? EXAM_GRADE_MAP[saved.examId] : null,
     answered: false,
     unlockedHints: { 1: false, 2: false, ad: false },
     prevAchievements: new Set(state.unlockedAchievements),
   };
+  if (!session.cbtMode && Array.isArray(session.records) && session.records.length >= session.questions.length) {
+    finishSession();
+    showToast('解答済みの受験データを集計しました。');
+    return;
+  }
   navigate('quiz');
   renderCurrentQuestion();
   showToast('中断していた受験データを再開しました。');
@@ -1180,6 +1190,8 @@ function unlockHint(level) {
     const btn = document.getElementById(`btn-unlock-hint-${level}`);
     btn.style.display = 'none';
     checkNewAchievements();
+    saveState(state);
+    updateHeaderStats();
   }
 }
 
@@ -1305,6 +1317,7 @@ function advanceQuestion() {
   if (!session || !session.answered) return;
   if (session.index + 1 < session.questions.length) {
     session.index += 1;
+    persistActiveSession();
     renderCurrentQuestion();
     window.scrollTo({ top: 0, behavior: 'instant' });
   } else {
@@ -1326,7 +1339,10 @@ function checkNewAchievements() {
 
 function finishSession() {
   stopTimer();
-  clearSavedSession();
+  const savedCode = state.inProgressSession?.receiptCode;
+  if (session.mode === 'exam' || session.mode === 'cert' || (savedCode && savedCode === session.receiptCode)) {
+    clearSavedSession();
+  }
   const total = session.questions.length;
   const correct = session.correctCount;
   const accuracy = Math.round((correct / total) * 100);
@@ -1391,7 +1407,11 @@ function finishSession() {
     correct,
     total,
     accuracy,
-    grade: isExam ? (examExcellent ? '優秀合格' : examPassed ? '合格' : '再挑戦') : grade.letter,
+    grade: isCert
+      ? (examExcellent ? '特優認定' : examPassed ? '専門認定' : '再挑戦')
+      : isExam
+        ? (examExcellent ? '優秀合格' : examPassed ? '合格' : '再挑戦')
+        : grade.letter,
     earnedKp: session.earnedKp,
     spentKp: session.spentKp,
     bestStreak: session.bestStreak,
@@ -1556,6 +1576,9 @@ function renderEncyclopedia() {
     btn.addEventListener('click', () => {
       activeArticleId = btn.dataset.articleId;
       renderEncyclopedia();
+      if (window.innerWidth <= 900) {
+        articleEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
   });
 
@@ -1944,7 +1967,8 @@ function bindEvents() {
 
   // Hero actions
   document.getElementById('btn-start-mixed').addEventListener('click', () => {
-    startQuiz({ genreId: 'mixed', mode: selectedMode === 'weak' ? 'standard' : selectedMode });
+    const safeMode = ['standard', 'study', 'speed'].includes(selectedMode) ? selectedMode : 'standard';
+    startQuiz({ genreId: 'mixed', mode: safeMode });
   });
   document.getElementById('btn-scroll-exams')?.addEventListener('click', () => {
     document.getElementById('exams-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -1953,15 +1977,13 @@ function bindEvents() {
   // Modes
   document.querySelectorAll('#mode-grid .pill-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      selectedMode = btn.dataset.mode;
-      document.querySelectorAll('#mode-grid .pill-btn').forEach((b) => b.classList.toggle('is-selected', b === btn));
-      if (selectedMode === 'daily') {
-        startQuiz({ genreId: 'mixed', mode: 'daily' });
-      } else if (selectedMode === 'weak') {
-        startQuiz({ genreId: 'mixed', mode: 'weak' });
-      } else if (selectedMode === 'bookmark') {
-        startQuiz({ genreId: 'mixed', mode: 'bookmark' });
+      const m = btn.dataset.mode;
+      if (m === 'daily' || m === 'weak' || m === 'bookmark') {
+        startQuiz({ genreId: 'mixed', mode: m });
+        return;
       }
+      selectedMode = m;
+      document.querySelectorAll('#mode-grid .pill-btn').forEach((b) => b.classList.toggle('is-selected', b === btn));
     });
   });
 
@@ -2089,6 +2111,8 @@ function bindEvents() {
       startSpecialtyCert(session.certGenreId);
     } else if (session.mode === 'exam' && session.exam) {
       startExamGrade(session.exam.id);
+    } else if (session.mode === 'single' && session.questions?.[0]?.id) {
+      startSingleQuestionChallenge(session.questions[0].id);
     } else {
       startQuiz({ genreId: session.genreId, mode: session.mode });
     }
@@ -2147,11 +2171,27 @@ function bindEvents() {
           ...state,
           ...imported,
           stats: { ...state.stats, ...imported.stats },
+          genreStats: imported.genreStats && typeof imported.genreStats === 'object' ? imported.genreStats : {},
+          wrongIds: Array.isArray(imported.wrongIds) ? imported.wrongIds : [],
+          seenIds: Array.isArray(imported.seenIds) ? imported.seenIds : [],
+          ledger: Array.isArray(imported.ledger) ? imported.ledger : [],
+          history: Array.isArray(imported.history) ? imported.history : [],
+          unlockedAchievements: Array.isArray(imported.unlockedAchievements) ? imported.unlockedAchievements : [],
+          dailyHeroAnswers: imported.dailyHeroAnswers && typeof imported.dailyHeroAnswers === 'object' ? imported.dailyHeroAnswers : {},
+          passedGrades: imported.passedGrades && typeof imported.passedGrades === 'object' ? imported.passedGrades : {},
+          passedCerts: imported.passedCerts && typeof imported.passedCerts === 'object' ? imported.passedCerts : {},
+          recentCertIds: imported.recentCertIds && typeof imported.recentCertIds === 'object' ? imported.recentCertIds : {},
+          dailyActivity: imported.dailyActivity && typeof imported.dailyActivity === 'object' ? imported.dailyActivity : {},
+          bookmarks: Array.isArray(imported.bookmarks) ? imported.bookmarks : [],
+          inProgressSession: imported.inProgressSession || null,
         };
         saveState(state);
         applyTheme();
         updateSoundButton();
         updateHeaderStats();
+        renderResumeBanner();
+        renderHeroDailyQuestion();
+        renderExamGrid();
         renderRecords();
         showToast('記録データを読み込みました。');
       } catch {
@@ -2247,7 +2287,8 @@ function bindEvents() {
     }
     if (currentView !== 'quiz' || !session) return;
     if (!document.getElementById('ad-modal').hidden) return;
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+    if (e.key === 'Enter' && e.target.closest('button, a')) return;
 
     if (session.cbtMode) {
       const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3, A: 0, B: 1, C: 2, D: 3 };
