@@ -1888,13 +1888,6 @@ function showContactStatus(message, kind) {
   el.hidden = false;
 }
 
-function renderContactLinks() {
-  const ghLink = document.getElementById('btn-github-issues');
-  if (ghLink && SITE_CONFIG.githubIssuesUrl) {
-    ghLink.href = SITE_CONFIG.githubIssuesUrl;
-  }
-}
-
 /* ---------- Events & Init ---------- */
 function bindEvents() {
   document.getElementById('header-emblem').innerHTML = brandEmblem();
@@ -1908,7 +1901,6 @@ function bindEvents() {
   document.getElementById('x-logo-slot').innerHTML = icon('xLogo');
   document.getElementById('mobile-menu-btn').innerHTML = icon('menu');
   document.getElementById('ad-modal-close').innerHTML = icon('x');
-  document.getElementById('contact-ext-icon').innerHTML = icon('external');
 
   document.getElementById('hint-toggle-btn').addEventListener('click', () => {
     const list = document.getElementById('hint-list');
@@ -2292,7 +2284,6 @@ function init() {
   applyTheme();
   updateSoundButton();
   bindEvents();
-  renderContactLinks();
   updateHeaderStats();
   renderResumeBanner();
   renderHeroDailyQuestion();
