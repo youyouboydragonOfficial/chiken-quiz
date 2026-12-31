@@ -78,6 +78,9 @@ const PATHS = {
   handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2 0l4-4a3 3 0 0 0 0-4l-2-2M3 12l5-5a3 3 0 0 1 4 0l1 1M7 13l4 4M2 16l4-4"/>',
   bookmark: '<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4Z"/>',
   bookmarkFilled: '<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4Z" fill="currentColor"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  reviewFlag: '<path d="M5 21V4M5 4h11l-2.5 4.5L16 13H5"/>',
+  awardSeal: '<circle cx="12" cy="10" r="6"/><path d="m8.5 15-1 6 4.5-2.5 4.5 2.5-1-6"/>',
 };
 
 export function icon(name, className = 'ico') {

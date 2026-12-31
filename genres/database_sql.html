@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>データベース・SQL・分析 クイズ（全42問）・解説 | 知験 CHIKEN</title>
+  <meta name="description" content="データベース・SQL・分析の知識クイズ全42問と専門認定試験。正規化・インデックス・NoSQL・トランザクション。">
+  <link rel="canonical" href="https://youyouboydragonofficial.github.io/chiken-quiz/genres/database_sql.html">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <meta property="og:title" content="データベース・SQL・分析 クイズ（全42問）・解説 | 知験 CHIKEN">
+  <meta property="og:description" content="データベース・SQL・分析の知識クイズ全42問と専門認定試験。正規化・インデックス・NoSQL・トランザクション。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://youyouboydragonofficial.github.io/chiken-quiz/genres/database_sql.html">
+  <meta property="og:image" content="https://youyouboydragonofficial.github.io/chiken-quiz/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://youyouboydragonofficial.github.io/chiken-quiz/assets/og-image.png">
+  <meta name="theme-color" content="#163A54">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"SQLの `SELECT` 文で、`GROUP BY` によってグループ集計を「行った後」の集計結果（例：件数が5件以上など）で絞り込むための句はどれか。","acceptedAnswer":{"@type":"Answer","text":"正答: HAVING。SQLでは実行順序上、`WHERE` は `GROUP BY` の前に個別の行を絞り込み、`HAVING` はグループ化・集計が終わった後に `COUNT(*)` や `SUM()` などの条件でグループを絞り込みます。"}},{"@type":"Question","name":"SQLで列の値が `NULL`（未入力・不明）である行を正しく抽出する条件式の書き方はどれか。","acceptedAnswer":{"@type":"Answer","text":"正答: `WHERE email IS NULL`。SQLでは `NULL` を「値が存在しない・不明」と扱うため、`email = NULL` と書くと条件が真にならず0件になります。`NULL` かどうかを判定する際は必ず `IS NULL` または `IS NOT NULL` を使います。"}},{"@type":"Question","name":"SQLの `SELECT` 文で、取得結果から「重複する行」を取り除き、一意な値の一覧だけを得たいときに指定するキーワードはどれか。","acceptedAnswer":{"@type":"Answer","text":"正答: DISTINCT。`DISTINCT` は `SELECT` の結果セットから重複行を排除し、異なる組み合わせだけを残します。一方、`UNIQUE` は主にテーブル定義で重複登録を禁止する制約（一意制約）のキーワードです。"}},{"@type":"Question","name":"リレーショナルデータベースの正規化において、「第1正規形（1NF）」を満たすために排除しなければならないテーブル構造はどれか。","acceptedAnswer":{"@type":"Answer","text":"正答: 1つのセルに「リンゴ, ミカン」のように複数の値が詰め込まれた繰り返し項目。第1正規形は、1つのセルに複数の値や繰り返しグループを持たせず、すべての値が原子値（それ以上分割されない単一の値）になっている状態です。これが以降の正規化（2NF・3NF）の出発点になります。"}}]}</script>
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
+</head><body>
+  <div class="utility-bar">
+    <div class="utility-inner">
+      <span>総合知識能力評価・オンライン学習アーカイブ（独立運営・無料公開）</span>
+      <span class="utility-meta">全48分野 / 2,030問 / 図鑑12記事</span>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" style="text-decoration:none">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg class="brand-emblem-svg" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="20,2.5 32.4,7.6 37.5,20 32.4,32.4 20,37.5 7.6,32.4 2.5,20 7.6,7.6"/>
+            <path d="M12.5 23.5c2.6-1.4 5.2-1.4 7.5 0 2.3-1.4 4.9-1.4 7.5 0v-9c-2.6-1.2-5.2-1.2-7.5 0-2.3-1.2-4.9-1.2-7.5 0v9Z"/>
+            <path d="M20 14.5v9M20 9.5v2.4M17.2 26.8h5.6"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-jp">知験</span>
+          <span class="brand-sub"><span class="brand-en">CHIKEN</span><span class="brand-caption">総合知識クイズ・模擬検定</span></span>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="ナビゲーション">
+        <a class="nav-link" style="text-decoration:none" href="../index.html">クイズ・検定トップ</a>
+        <a class="nav-link is-active" style="text-decoration:none" href="../guide/index.html">図鑑・全分野一覧</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page-main">
+    <div class="container doc-shell seo-shell">
+      
+    <p class="seo-breadcrumb"><a href="../index.html">トップ</a> / <a href="../guide/index.html">全分野一覧</a> / IT・工学・インフラ</p>
+    <article class="encyclopedia-article">
+      <div class="ency-meta">IT・工学・インフラ / 全42問収録</div>
+      <h1 class="ency-title">データベース・SQL・分析 クイズ・専門認定</h1>
+      <p class="ency-lead">正規化・インデックス・NoSQL・トランザクション。 毎回シャッフルされるランダム出題で演習・専門認定証（PNG）の発行に対応しています。</p>
+      <div class="ency-cta-bar" style="margin-top:0; margin-bottom:24px; border-top:none; padding-top:0">
+        <a class="btn btn-primary" style="text-decoration:none" href="../index.html?genre=database_sql">この分野のクイズに挑戦（42問）</a>
+        <a class="btn btn-secondary" style="text-decoration:none" href="../index.html?cert=database_sql">専門認定試験を受ける</a>
+      </div>
+      <h2>収録例題プレビュー（4問 / 全42問）</h2>
+      <div class="review-list" style="margin-top:12px">
+    <details class="review-item" open>
+      <summary><span>例題1: SQLの `SELECT` 文で、`GROUP BY` によってグループ集計を「行った後」の集計結果（例：件数が5件以上など）で絞り込むための句はどれか。</span></summary>
+      <div class="review-body">
+        
+        <p><strong>選択肢:</strong> A. HAVING / B. WHERE / C. ORDER BY / D. LIMIT</p>
+        <p><strong>正答:</strong> HAVING</p>
+        <p><strong>解説:</strong> SQLでは実行順序上、`WHERE` は `GROUP BY` の前に個別の行を絞り込み、`HAVING` はグループ化・集計が終わった後に `COUNT(*)` や `SUM()` などの条件でグループを絞り込みます。</p>
+        <p><a href="../index.html?q=dbs-01">この1問だけをチャレンジ画面で開く</a></p>
+      </div>
+    </details>
+  
+    <details class="review-item" >
+      <summary><span>例題2: SQLで列の値が `NULL`（未入力・不明）である行を正しく抽出する条件式の書き方はどれか。</span></summary>
+      <div class="review-body">
+        
+        <p><strong>選択肢:</strong> A. `WHERE email = NULL` / B. `WHERE email IS NULL` / C. `WHERE email == &quot;&quot;` / D. `WHERE email LIKE 0`</p>
+        <p><strong>正答:</strong> `WHERE email IS NULL`</p>
+        <p><strong>解説:</strong> SQLでは `NULL` を「値が存在しない・不明」と扱うため、`email = NULL` と書くと条件が真にならず0件になります。`NULL` かどうかを判定する際は必ず `IS NULL` または `IS NOT NULL` を使います。</p>
+        <p><a href="../index.html?q=dbs-02">この1問だけをチャレンジ画面で開く</a></p>
+      </div>
+    </details>
+  
+    <details class="review-item" >
+      <summary><span>例題3: SQLの `SELECT` 文で、取得結果から「重複する行」を取り除き、一意な値の一覧だけを得たいときに指定するキーワードはどれか。</span></summary>
+      <div class="review-body">
+        
+        <p><strong>選択肢:</strong> A. UNIQUE / B. FIRST / C. DISTINCT / D. PRIMARY</p>
+        <p><strong>正答:</strong> DISTINCT</p>
+        <p><strong>解説:</strong> `DISTINCT` は `SELECT` の結果セットから重複行を排除し、異なる組み合わせだけを残します。一方、`UNIQUE` は主にテーブル定義で重複登録を禁止する制約（一意制約）のキーワードです。</p>
+        <p><a href="../index.html?q=dbs-03">この1問だけをチャレンジ画面で開く</a></p>
+      </div>
+    </details>
+  
+    <details class="review-item" >
+      <summary><span>例題4: リレーショナルデータベースの正規化において、「第1正規形（1NF）」を満たすために排除しなければならないテーブル構造はどれか。</span></summary>
+      <div class="review-body">
+        
+        <p><strong>選択肢:</strong> A. テーブルに1000件以上の行が入っていること / B. 列名が英語ではなく日本語であること / C. 主キーに整数の連番を使っていること / D. 1つのセルに「リンゴ, ミカン」のように複数の値が詰め込まれた繰り返し項目</p>
+        <p><strong>正答:</strong> 1つのセルに「リンゴ, ミカン」のように複数の値が詰め込まれた繰り返し項目</p>
+        <p><strong>解説:</strong> 第1正規形は、1つのセルに複数の値や繰り返しグループを持たせず、すべての値が原子値（それ以上分割されない単一の値）になっている状態です。これが以降の正規化（2NF・3NF）の出発点になります。</p>
+        <p><a href="../index.html?q=dbs-04">この1問だけをチャレンジ画面で開く</a></p>
+      </div>
+    </details>
+  </div>
+    </article>
+  
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 知験 CHIKEN（独立運営のオンライン学習企画・公的資格ではありません）</span>
+      <a href="../index.html">トップページへ戻る</a>
+    </div>
+  </footer>
+</body>
+</html>

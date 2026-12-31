@@ -13,6 +13,13 @@ import { QUESTIONS_G36_D } from './questions-g36-d.js';
 import { QUESTIONS_G48_A } from './questions-g48-a.js';
 import { QUESTIONS_G48_B } from './questions-g48-b.js';
 import { QUESTIONS_G48_C } from './questions-g48-c.js';
+import { QUESTIONS_VISUAL } from './questions-visual.js';
+import { QUESTIONS_DEEP_TECH } from './questions-deep-tech.js';
+import { QUESTIONS_DEEP_FLAGSHIP } from './questions-deep-flagship.js';
+import { QUESTIONS_DEEP_SCIENCE } from './questions-deep-science.js';
+import { QUESTIONS_DEEP_HUM } from './questions-deep-hum.js';
+import { QUESTIONS_DEEP_CULTURE } from './questions-deep-culture.js';
+import { QUESTIONS_DEEP_LIFE } from './questions-deep-life.js';
 
 export const ALL_QUESTIONS = [
   ...QUESTIONS_TECH,
@@ -30,6 +37,13 @@ export const ALL_QUESTIONS = [
   ...QUESTIONS_G48_A,
   ...QUESTIONS_G48_B,
   ...QUESTIONS_G48_C,
+  ...QUESTIONS_VISUAL,
+  ...QUESTIONS_DEEP_TECH,
+  ...QUESTIONS_DEEP_FLAGSHIP,
+  ...QUESTIONS_DEEP_SCIENCE,
+  ...QUESTIONS_DEEP_HUM,
+  ...QUESTIONS_DEEP_CULTURE,
+  ...QUESTIONS_DEEP_LIFE,
 ];
 
 export const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, q]));

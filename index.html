@@ -3,18 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>知験 CHIKEN | 総合知識能力評価・全48分野1,344問</title>
-  <meta name="description" content="知験（CHIKEN）は、独自の級位別模擬検定（5級〜1級）と全48分野1,344問・解説図鑑12記事を備えたオンライン知識クイズ・解説アーカイブです。">
-  <meta property="og:title" content="知験 CHIKEN | 総合知識能力評価・模擬検定＆解説アーカイブ">
-  <meta property="og:description" content="5級〜1級の独自模擬検定と全48分野1,344問に挑戦。成績レーダーチャート・しおり復習・合格通知証PNG発行・X投稿対応。">
+  <title>知験 CHIKEN | 総合知識能力評価・全48分野2,000問超</title>
+  <meta name="description" content="知験（CHIKEN）は、本番CBT形式・途中保存・独自の級位別模擬検定（5級〜1級）・全48分野の専門認定試験と解説図鑑12記事を備えたオンライン知識クイズ・学習アーカイブです。">
+  <link rel="canonical" href="https://youyouboydragonofficial.github.io/chiken-quiz/">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <meta property="og:title" content="知験 CHIKEN | 総合知識能力評価・模擬検定＆専門認定">
+  <meta property="og:description" content="本番CBT形式・途中保存・全48分野の専門認定証PNG発行・図解SVG＆コード問題対応の総合知識クイズ。">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://youyouboydragonofficial.github.io/chiken-quiz/">
+  <meta property="og:image" content="https://youyouboydragonofficial.github.io/chiken-quiz/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1B4965">
+  <meta name="twitter:image" content="https://youyouboydragonofficial.github.io/chiken-quiz/assets/og-image.png">
+  <meta name="theme-color" content="#163A54">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">本文へスキップ</a>
@@ -72,6 +81,19 @@
   <main id="main-content" class="page-main">
     <!-- ========== HOME VIEW ========== -->
     <section class="view is-active" id="view-home" aria-label="ホーム">
+      <div class="resume-banner" id="resume-banner" hidden>
+        <div class="container resume-banner-inner">
+          <div>
+            <strong>中断中の受験・演習データがあります</strong>
+            <p id="resume-banner-meta">読み込み中</p>
+          </div>
+          <div class="resume-banner-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-resume-session">続きから再開</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-discard-session">破棄</button>
+          </div>
+        </div>
+      </div>
+
       <div class="hero-band">
         <div class="container hero-grid">
           <div class="hero-copy">
@@ -90,12 +112,12 @@
                 <dd id="hero-passed-grade">未取得</dd>
               </div>
               <div>
-                <dt>収録規模</dt>
-                <dd id="stat-question-count">1,344問</dd>
+                <dt>連続学習</dt>
+                <dd id="hero-day-streak">0日</dd>
               </div>
               <div>
-                <dt>収録分野</dt>
-                <dd id="stat-genre-count">48分野</dd>
+                <dt>収録規模</dt>
+                <dd id="stat-question-count">2,030問</dd>
               </div>
               <div>
                 <dt>累計正答率</dt>
@@ -116,11 +138,28 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">級位別 模擬検定</h2>
-              <p class="section-subtitle">全48分野から難易度配分して出題。基準点到達で「合格通知証（PNG）」を発行します。</p>
+              <p class="section-subtitle">全48分野から難易度配分して出題。途中保存・本番CBT一括採点・合格通知証PNGに対応。</p>
             </div>
-            <span class="exam-note-pill">独自Web学習認定</span>
+            <div class="cbt-style-toggle" id="exam-style-toggle" role="group" aria-label="解答方式">
+              <button type="button" class="style-btn is-active" data-exam-style="cbt">本番CBT（一括採点）</button>
+              <button type="button" class="style-btn" data-exam-style="instant">逐次解説（練習）</button>
+            </div>
           </div>
           <div class="exam-grid" id="exam-grid"></div>
+
+          <div class="specialty-cert-box">
+            <div class="specialty-cert-head">
+              <div>
+                <h3>分野特化・専門認定試験（全48分野・個別認定証）</h3>
+                <p>選んだ分野から毎回ランダム（既出回避・設問＆選択肢シャッフル）で25問出題。75%以上で「専門認定証（PNG）」を発行します。</p>
+              </div>
+              <div class="specialty-picker">
+                <select id="specialty-select" class="form-input specialty-select" aria-label="専門認定の分野を選択"></select>
+                <button type="button" class="btn btn-primary" id="btn-start-specialty-cert">専門認定を受験</button>
+              </div>
+            </div>
+            <div class="flagship-certs" id="flagship-certs"></div>
+          </div>
         </div>
       </div>
 
@@ -211,17 +250,25 @@
           <div class="progress-fill" id="quiz-progress-fill"></div>
         </div>
 
-        <div class="cbt-nav-strip" id="cbt-nav-strip" aria-label="解答状況ナビ"></div>
+          <div class="cbt-nav-wrap">
+            <div class="cbt-nav-strip" id="cbt-nav-strip" aria-label="解答状況ナビ"></div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-cbt-finish" hidden>提出して一括採点</button>
+          </div>
 
         <article class="quiz-sheet" id="quiz-sheet">
           <div class="question-meta-row">
             <span class="badge-plain" id="q-difficulty">標準</span>
             <span class="badge-plain" id="q-type">基礎</span>
             <span class="question-id" id="q-id">ID: 000</span>
+            <button type="button" class="bookmark-btn" id="btn-review-flag" hidden aria-pressed="false"></button>
             <button type="button" class="bookmark-btn" id="btn-toggle-bookmark" aria-label="しおりに保存" title="あとで復習できるようしおりに保存"></button>
           </div>
 
           <h2 class="question-text" id="q-text">問題を読み込んでいます…</h2>
+
+          <div class="quiz-diagram-wrap" id="q-diagram" hidden></div>
+
+          <pre class="quiz-code-block" id="q-code" hidden><code id="q-code-text"></code></pre>
 
           <div class="scenario-box" id="q-scenario" hidden>
             <div class="scenario-label">診断ケース・状況</div>
@@ -229,6 +276,12 @@
           </div>
 
           <div class="choices-grid" id="choices-grid" role="group" aria-label="選択肢"></div>
+
+          <div class="cbt-bottom-nav" id="cbt-bottom-nav" hidden>
+            <button type="button" class="btn btn-secondary" id="btn-cbt-prev">前の問題</button>
+            <span class="cbt-bottom-status" id="cbt-bottom-status">解答済 0 / 0</span>
+            <button type="button" class="btn btn-primary" id="btn-cbt-next">次の問題</button>
+          </div>
 
           <!-- 折りたたみ式の段階的ヒント（問題・選択肢を見やすく保つ） -->
           <div class="hint-panel" id="hint-panel">
@@ -289,6 +342,8 @@
             </div>
             <div class="feedback-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-next-question">次の問題へ</button>
+              <button type="button" class="btn btn-outline-sm" id="btn-share-single-q">この1問をリンク共有</button>
+              <button type="button" class="btn btn-text btn-report-q" id="btn-report-q">誤りを報告</button>
               <span class="shortcut-hint">Enterキーで次へ</span>
             </div>
           </div>
@@ -403,7 +458,27 @@
 
         <div class="stats-overview-grid" id="records-overview"></div>
 
-        <section class="panel-box radar-panel">
+        <section class="panel-box streak-panel">
+          <div class="streak-head">
+            <div>
+              <h3 class="panel-title">連続学習カレンダー（直近12週間）</h3>
+              <p class="panel-desc">毎日の解答数が色の濃さで記録されます。</p>
+            </div>
+            <div class="streak-numbers">
+              <span>現在連続 <strong id="cal-current-streak">0日</strong></span>
+              <span>最長連続 <strong id="cal-best-streak">0日</strong></span>
+            </div>
+          </div>
+          <div class="streak-calendar" id="streak-calendar" aria-label="学習ヒートマップカレンダー"></div>
+        </section>
+
+        <section class="panel-box section-gap">
+          <h3 class="panel-title">専門認定の取得状況（全48分野）</h3>
+          <p class="panel-desc" id="certs-summary-desc">まだ専門認定を取得していません。ホームの「専門認定試験」から挑戦できます。</p>
+          <div class="cert-badge-grid" id="cert-badge-grid"></div>
+        </section>
+
+        <section class="panel-box radar-panel section-gap">
           <div class="radar-panel-head">
             <div>
               <h3 class="panel-title">5分野バランス・レーダーチャート</h3>
@@ -592,6 +667,7 @@
           <ul>
             <li><button type="button" data-nav="home">クイズ一覧</button></li>
             <li><button type="button" data-nav="encyclopedia">図鑑・解説</button></li>
+            <li><a href="./guide/index.html" style="font-size:13.5px;color:var(--ink-secondary);text-decoration:none">全分野・図鑑HTML目次</a></li>
             <li><button type="button" data-nav="records">記録・実績</button></li>
           </ul>
         </div>

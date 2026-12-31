@@ -11,11 +11,20 @@ export function buildXShareText({
   passed,
   excellent,
   isExam,
+  isCert,
   receiptCode,
   url,
 }) {
   const lines = [];
-  if (isExam) {
+  if (isCert) {
+    const verdict = excellent ? '特優認定' : passed ? '専門認定' : '再挑戦';
+    lines.push(`【知験 CHIKEN】${genreLabel}：${verdict}`);
+    lines.push(`得点: ${correct}/${total}問（正答率 ${accuracy}%）`);
+    if (receiptCode) lines.push(`認定番号: ${receiptCode}`);
+    lines.push(`獲得ポイント: +${earnedKp} KP / 称号: ${rankTitle}`);
+    lines.push('');
+    lines.push('#知験 #知験認定 #専門クイズ');
+  } else if (isExam) {
     const verdict = excellent ? '優秀合格' : passed ? '合格' : '再挑戦';
     lines.push(`【知験 CHIKEN】${genreLabel} 受験結果：${verdict}`);
     lines.push(`得点: ${correct}/${total}問（正答率 ${accuracy}%）`);
@@ -54,6 +63,7 @@ export function generateScoreCardDataUrl({
   rankTitle,
   dateStr,
   isExam = false,
+  isCert = false,
   passed = false,
   excellent = false,
   passRate = 0,
@@ -173,9 +183,11 @@ export function generateScoreCardDataUrl({
   ctx.textAlign = 'left';
   ctx.fillStyle = '#14212E';
   ctx.font = '700 32px "Hiragino Mincho ProN", "Yu Mincho", serif';
-  const docTitle = isExam
-    ? (passed ? '模擬検定 合格通知証' : '模擬検定 成績通知書')
-    : '知識クイズ 成績記録証';
+  const docTitle = isCert
+    ? (passed ? '分野別 専門認定証' : '分野別 認定審査 成績表')
+    : isExam
+      ? (passed ? '模擬検定 合格通知証' : '模擬検定 成績通知書')
+      : '知識クイズ 成績記録証';
   ctx.fillText(docTitle, 86, 232);
 
   // 区分／ジャンル名
@@ -186,9 +198,11 @@ export function generateScoreCardDataUrl({
 
   ctx.fillStyle = '#627282';
   ctx.font = '500 19px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
-  const subInfo = isExam
-    ? `区分: 模擬検定 / 合格基準: 正答率 ${passRate}% 以上`
-    : `出題モード: ${modeLabel}`;
+  const subInfo = isCert
+    ? `区分: 専門認定試験（毎回シャッフル出題）/ 認定基準: 正答率 ${passRate}% 以上`
+    : isExam
+      ? `区分: 模擬検定 / 合格基準: 正答率 ${passRate}% 以上`
+      : `出題モード: ${modeLabel}`;
   ctx.fillText(subInfo, 86, 322);
 
   // メイン得点
@@ -203,7 +217,7 @@ export function generateScoreCardDataUrl({
   // 右側の朱印スタンプ
   const stampX = 955;
   const stampY = 360;
-  const stampColor = isExam
+  const stampColor = (isExam || isCert)
     ? (passed ? '#A83228' : '#4E6070')
     : (grade === 'S' || grade === 'A' ? '#A83228' : '#163A54');
   ctx.strokeStyle = stampColor;
@@ -218,7 +232,20 @@ export function generateScoreCardDataUrl({
 
   ctx.textAlign = 'center';
   ctx.fillStyle = stampColor;
-  if (isExam) {
+  if (isCert) {
+    if (excellent) {
+      ctx.font = '700 30px "Hiragino Mincho ProN", "Yu Mincho", serif';
+      ctx.fillText('特優', stampX, stampY - 4);
+      ctx.fillText('認定', stampX, stampY + 34);
+    } else if (passed) {
+      ctx.font = '700 30px "Hiragino Mincho ProN", "Yu Mincho", serif';
+      ctx.fillText('専門', stampX, stampY - 4);
+      ctx.fillText('認定', stampX, stampY + 34);
+    } else {
+      ctx.font = '700 28px "Hiragino Mincho ProN", "Yu Mincho", serif';
+      ctx.fillText('再挑戦', stampX, stampY + 10);
+    }
+  } else if (isExam) {
     if (excellent) {
       ctx.font = '700 32px "Hiragino Mincho ProN", "Yu Mincho", serif';
       ctx.fillText('優秀', stampX, stampY - 4);
@@ -270,7 +297,7 @@ export function generateScoreCardDataUrl({
   // 注記（非公的・独自Web認定を明確に表示して信頼性・法令遵守を担保）
   ctx.fillStyle = '#627282';
   ctx.font = '400 13.5px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
-  ctx.fillText('※本証はオンライン学習サイト「知験 CHIKEN」による独自記録（全48分野・1,344問）であり、公的資格とは関係ありません。', 86, 598);
+  ctx.fillText('※本証はオンライン学習サイト「知験 CHIKEN」による独自記録（全48分野・2,000問超）であり、公的資格とは関係ありません。', 86, 598);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#163A54';

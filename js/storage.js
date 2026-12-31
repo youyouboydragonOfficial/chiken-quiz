@@ -35,7 +35,11 @@ export function createDefaultState() {
     unlockedAchievements: [],
     dailyHeroAnswers: {},
     passedGrades: {},
+    passedCerts: {},
+    recentCertIds: {},
+    dailyActivity: {},
     bookmarks: [],
+    inProgressSession: null,
   };
 }
 
@@ -57,7 +61,11 @@ export function loadState() {
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
       dailyHeroAnswers: parsed.dailyHeroAnswers || {},
       passedGrades: parsed.passedGrades || {},
+      passedCerts: parsed.passedCerts || {},
+      recentCertIds: parsed.recentCertIds || {},
+      dailyActivity: parsed.dailyActivity || {},
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+      inProgressSession: parsed.inProgressSession || null,
     };
   } catch {
     return createDefaultState();
@@ -92,6 +100,9 @@ export function addKp(state, amount, reason) {
 
 export function recordQuestionResult(state, question, isCorrect) {
   state.stats.totalAnswered += 1;
+  const today = getTodayKey();
+  if (!state.dailyActivity) state.dailyActivity = {};
+  state.dailyActivity[today] = (state.dailyActivity[today] || 0) + 1;
   if (!state.seenIds.includes(question.id)) {
     state.seenIds.push(question.id);
   }

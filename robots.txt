@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://youyouboydragonofficial.github.io/chiken-quiz/sitemap.xml
