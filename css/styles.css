@@ -3251,10 +3251,10 @@ button.cbt-dot {
   flex-shrink: 0;
 }
 
-.meta-pill.is-ultra {
+.badge-plain.is-ultra {
   background: var(--accent-stamp-soft);
   color: var(--accent-stamp);
-  border-color: var(--accent-stamp);
+  border: 1px solid var(--accent-stamp);
   font-weight: 700;
 }
 
