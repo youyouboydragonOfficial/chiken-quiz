@@ -79,12 +79,26 @@ export const EXAM_GRADES = [
     diffWeights: { 1: 0.0, 2: 0.25, 3: 0.75 },
     bonusKp: 360,
   },
+  {
+    id: 'gs',
+    level: 0,
+    name: '知験 特級',
+    subtitle: '最上位・超難問',
+    description: '1級を超える極限チャレンジ。応用・難問比率90%・全100問を制限時間35分で突破し、正答率85%以上で認定されます。',
+    questionCount: 100,
+    timeLimitSec: 2100, // 35分
+    passRate: 85,
+    excellentRate: 92,
+    diffWeights: { 1: 0.0, 2: 0.1, 3: 0.9 },
+    bonusKp: 500,
+    isSuper: true,
+  },
 ];
 
 export const EXAM_GRADE_MAP = Object.fromEntries(EXAM_GRADES.map((g) => [g.id, g]));
 
 export function getHighestPassedGrade(passedGrades = {}) {
-  const order = ['g1', 'g1p', 'g2', 'g3', 'g4', 'g5'];
+  const order = ['gs', 'g1', 'g1p', 'g2', 'g3', 'g4', 'g5'];
   for (const id of order) {
     if (passedGrades[id]?.passed) {
       return EXAM_GRADE_MAP[id];

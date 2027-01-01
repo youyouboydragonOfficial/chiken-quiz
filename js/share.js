@@ -12,6 +12,7 @@ export function buildXShareText({
   excellent,
   isExam,
   isCert,
+  isCustom = false,
   receiptCode,
   url,
 }) {
@@ -24,7 +25,7 @@ export function buildXShareText({
     lines.push(`獲得ポイント: +${earnedKp} KP / 称号: ${rankTitle}`);
     lines.push('');
     lines.push('#知験 #知験認定 #専門クイズ');
-  } else if (isExam) {
+  } else if (isExam || isCustom) {
     const verdict = excellent ? '優秀合格' : passed ? '合格' : '再挑戦';
     lines.push(`【知験 CHIKEN】${genreLabel} 受験結果：${verdict}`);
     lines.push(`得点: ${correct}/${total}問（正答率 ${accuracy}%）`);
@@ -64,6 +65,7 @@ export function generateScoreCardDataUrl({
   dateStr,
   isExam = false,
   isCert = false,
+  isCustom = false,
   passed = false,
   excellent = false,
   passRate = 0,
@@ -185,9 +187,11 @@ export function generateScoreCardDataUrl({
   ctx.font = '700 32px "Hiragino Mincho ProN", "Yu Mincho", serif';
   const docTitle = isCert
     ? (passed ? '分野別 専門認定証' : '分野別 認定審査 成績表')
-    : isExam
-      ? (passed ? '模擬検定 合格通知証' : '模擬検定 成績通知書')
-      : '知識クイズ 成績記録証';
+    : isCustom
+      ? (passed ? '自作検定 合格通知証' : '自作検定 成績通知書')
+      : isExam
+        ? (passed ? '模擬検定 合格通知証' : '模擬検定 成績通知書')
+        : '知識クイズ 成績記録証';
   ctx.fillText(docTitle, 86, 232);
 
   // 区分／ジャンル名
@@ -200,9 +204,11 @@ export function generateScoreCardDataUrl({
   ctx.font = '500 19px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
   const subInfo = isCert
     ? `区分: 専門認定試験（毎回シャッフル出題）/ 認定基準: 正答率 ${passRate}% 以上`
-    : isExam
-      ? `区分: 模擬検定 / 合格基準: 正答率 ${passRate}% 以上`
-      : `出題モード: ${modeLabel}`;
+    : isCustom
+      ? `区分: 自作検定（カスタム設定）/ 合格基準: 正答率 ${passRate}% 以上`
+      : isExam
+        ? `区分: 模擬検定 / 合格基準: 正答率 ${passRate}% 以上`
+        : `出題モード: ${modeLabel}`;
   ctx.fillText(subInfo, 86, 322);
 
   // メイン得点
@@ -217,7 +223,7 @@ export function generateScoreCardDataUrl({
   // 右側の朱印スタンプ
   const stampX = 955;
   const stampY = 360;
-  const stampColor = (isExam || isCert)
+  const stampColor = (isExam || isCert || isCustom)
     ? (passed ? '#A83228' : '#4E6070')
     : (grade === 'S' || grade === 'A' ? '#A83228' : '#163A54');
   ctx.strokeStyle = stampColor;
@@ -245,7 +251,7 @@ export function generateScoreCardDataUrl({
       ctx.font = '700 28px "Hiragino Mincho ProN", "Yu Mincho", serif';
       ctx.fillText('再挑戦', stampX, stampY + 10);
     }
-  } else if (isExam) {
+  } else if (isExam || isCustom) {
     if (excellent) {
       ctx.font = '700 32px "Hiragino Mincho ProN", "Yu Mincho", serif';
       ctx.fillText('優秀', stampX, stampY - 4);

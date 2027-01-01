@@ -1849,8 +1849,8 @@ a {
 
 .result-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
   margin: 20px 0;
 }
 
@@ -3178,5 +3178,342 @@ button.cbt-dot {
   }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- S-Grade (特級) Flagship Card ---------- */
+.exam-card.is-super {
+  grid-column: 1 / -1;
+  border-color: var(--accent-gold);
+  border-top: 3px solid var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+
+.exam-card.is-super:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+.exam-card.is-super .exam-name {
+  font-size: 21px;
+  color: var(--ink-primary);
+}
+
+.exam-card.is-super .exam-specs {
+  font-weight: 600;
+}
+
+/* ---------- Custom Exam Builder (自作検定モード) ---------- */
+.custom-exam-box {
+  margin-top: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.custom-exam-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.custom-exam-head h3 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.custom-exam-head p {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  max-width: 66ch;
+}
+
+.custom-pool-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-line);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.custom-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-genre-details {
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  padding: 10px 12px;
+}
+
+.custom-genre-details summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.custom-genre-list {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 12px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.custom-genre-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.custom-genre-check input {
+  accent-color: var(--accent-primary);
+}
+
+.custom-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.custom-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.custom-exam-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.custom-exam-note {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+/* ---------- Result Growth & Difficulty Line ---------- */
+.result-growth-line {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+.result-growth-line.is-up {
+  color: var(--state-correct);
+}
+
+.result-growth-line.is-down {
+  color: var(--state-incorrect);
+}
+
+.result-diff-line {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+/* ---------- Enhanced Proficiency Report (実力判定レポート) ---------- */
+.growth-banner {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.growth-kicker {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.growth-headline {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+
+.growth-headline .delta-up {
+  color: var(--state-correct);
+}
+
+.growth-headline .delta-down {
+  color: var(--state-incorrect);
+}
+
+.growth-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.growth-spark-svg {
+  width: 100%;
+  height: 76px;
+  display: block;
+}
+
+.proficiency-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.prof-tile {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prof-tile-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.prof-tile-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.prof-tile-sub {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.sw-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sw-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.sw-card h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+}
+
+.sw-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.sw-row-meta {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.sw-challenge-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+.sw-challenge-btn:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+@media (max-width: 900px) {
+  .custom-genre-list,
+  .custom-controls-grid,
+  .proficiency-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .growth-banner,
+  .sw-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .result-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .custom-genre-list,
+  .custom-controls-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .proficiency-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .result-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -39,6 +39,7 @@ const MODE_LABELS = {
   bookmark: 'しおり復習',
   exam: '模擬検定',
   cert: '専門認定試験',
+  custom: '自作検定',
   single: '1問チャレンジ',
 };
 
@@ -628,7 +629,7 @@ function renderExamGrid() {
         ? `最高 ${rec.bestRate}%`
         : '未受験';
     return `
-      <button type="button" class="exam-card ${passed ? 'is-passed' : ''}" data-start-exam="${g.id}">
+      <button type="button" class="exam-card ${g.isSuper ? 'is-super' : ''} ${passed ? 'is-passed' : ''}" data-start-exam="${g.id}">
         <div class="exam-card-head">
           <span class="exam-name">${escapeHtml(g.name)}</span>
           <span class="exam-status ${passed ? 'is-passed' : ''}">${escapeHtml(statusText)}</span>
@@ -679,8 +680,8 @@ async function buildExamQuestions(examGrade) {
 function persistActiveSession() {
   if (!session || session.mode === 'single') return;
   const existing = state.inProgressSession;
-  const isFormal = session.mode === 'exam' || session.mode === 'cert';
-  const existingIsFormal = Boolean(existing && (existing.mode === 'exam' || existing.mode === 'cert'));
+  const isFormal = session.mode === 'exam' || session.mode === 'cert' || session.mode === 'custom';
+  const existingIsFormal = Boolean(existing && (existing.mode === 'exam' || existing.mode === 'cert' || existing.mode === 'custom'));
   // 模擬検定・専門認定の中断データがある間は、通常練習で上書き消去しない
   if (!isFormal && existingIsFormal && existing.sessionId !== session.sessionId) {
     return;
@@ -696,6 +697,9 @@ function persistActiveSession() {
       certGenreId: session.certGenreId || null,
       certPassRate: session.certPassRate || 75,
       certBonusKp: session.certBonusKp || 120,
+      customPassRate: session.customPassRate || 75,
+      customConfig: session.customConfig || null,
+      cbtElapsedSec: session.cbtElapsedSec || 0,
       receiptCode: session.receiptCode || '',
       examRemainingSec: session.examRemainingSec || 0,
       questions: session.questions,
@@ -756,6 +760,7 @@ function resumeSavedSession() {
   session = {
     ...saved,
     sessionId: saved.sessionId || makeSessionId(),
+    sessionStartMs: Date.now(),
     index: Math.min(resumeIdx, saved.questions.length - 1),
     exam: saved.examId ? EXAM_GRADE_MAP[saved.examId] : null,
     answered: false,
@@ -774,6 +779,127 @@ function resumeSavedSession() {
   navigate('quiz');
   renderCurrentQuestion();
   showToast('中断していた受験データを再開しました。');
+}
+
+function getSelectedCustomGenres() {
+  return [...document.querySelectorAll('#custom-genre-list input[type="checkbox"]:checked')].map((el) => el.value);
+}
+
+function getCustomAllowedDiffs(diffVal) {
+  if (diffVal === '1') return [1];
+  if (diffVal === '2') return [2];
+  if (diffVal === '3') return [3];
+  if (diffVal === '2-3') return [2, 3];
+  return [1, 2, 3];
+}
+
+function updateCustomPoolPreview() {
+  const genres = getSelectedCustomGenres();
+  const diffVal = document.getElementById('custom-difficulty')?.value || 'all';
+  const countVal = Number(document.getElementById('custom-count')?.value) || 20;
+  const diffs = getCustomAllowedDiffs(diffVal);
+  let poolCount = 0;
+  for (const gid of genres) {
+    for (const d of diffs) {
+      poolCount += GENRE_DIFF_COUNTS[gid]?.[d] || 0;
+    }
+  }
+  const selSpan = document.getElementById('custom-selected-count');
+  if (selSpan) selSpan.textContent = String(genres.length);
+  const badge = document.getElementById('custom-pool-info');
+  if (badge) {
+    const actual = Math.min(poolCount, countVal);
+    badge.textContent = poolCount > 0 ? `対象プール: ${poolCount.toLocaleString('ja-JP')}問（出題: ${actual}問）` : '対象プール: 0問（分野を選んでください）';
+  }
+  const startBtn = document.getElementById('btn-start-custom-exam');
+  if (startBtn) startBtn.disabled = poolCount === 0;
+}
+
+function renderCustomExamBuilder() {
+  const list = document.getElementById('custom-genre-list');
+  if (!list) return;
+  if (list.children.length === 0) {
+    list.innerHTML = GENRES.map((g) => `
+      <label class="custom-genre-check">
+        <input type="checkbox" value="${g.id}" checked>
+        <span>${escapeHtml(g.shortName)}（${GENRE_COUNTS[g.id] || 0}）</span>
+      </label>
+    `).join('');
+    list.addEventListener('change', () => {
+      document.querySelectorAll('#custom-presets .chip').forEach((c) => c.classList.remove('is-active'));
+      updateCustomPoolPreview();
+    });
+  }
+  updateCustomPoolPreview();
+}
+
+async function startCustomExam(config) {
+  if (isLoadingQuiz) return;
+  const genreIds = Array.isArray(config.genreIds) && config.genreIds.length > 0 ? config.genreIds : GENRES.map((g) => g.id);
+  const diffs = getCustomAllowedDiffs(config.diffVal || 'all');
+  const desiredCount = Number(config.count) || 20;
+  const timeLimitSec = Math.max(0, Number(config.timeLimitSec) || 0);
+  const passRate = Math.min(100, Math.max(10, Number(config.passRate) || 75));
+
+  const candidateIds = QUESTION_IDS.filter((id) => genreIds.includes(ID_TO_GENRE[id])).filter((id) =>
+    diffs.some((d) => IDS_BY_DIFF[d]?.includes(id)),
+  );
+  if (candidateIds.length === 0) {
+    showToast('条件に一致する問題がありません。分野や難易度を変更してください。');
+    return;
+  }
+
+  isLoadingQuiz = true;
+  let picked;
+  try {
+    const unseen = shuffle(candidateIds.filter((id) => !state.seenIds.includes(id)));
+    const seen = shuffle(candidateIds.filter((id) => state.seenIds.includes(id)));
+    const chosenIds = [...unseen, ...seen].slice(0, Math.min(candidateIds.length, desiredCount));
+    const loaded = await loadQuestionsByIds(chosenIds);
+    picked = shuffle(loaded).map((q) => shuffleQuestionChoices(q));
+  } catch {
+    isLoadingQuiz = false;
+    showToast('問題データの読み込みに失敗しました。通信状況を確認してください。');
+    return;
+  }
+  isLoadingQuiz = false;
+
+  const isCbt = selectedExamStyle === 'cbt';
+  const fieldLabel = genreIds.length === GENRES.length
+    ? '全48分野'
+    : genreIds.length === 1
+      ? (GENRE_MAP[genreIds[0]]?.shortName || '1分野')
+      : `${genreIds.length}分野選択`;
+
+  session = {
+    sessionId: makeSessionId(),
+    genreId: `custom:${genreIds.length === GENRES.length ? 'all' : genreIds.slice(0, 3).join('-')}`,
+    genreLabel: `自作検定（${fieldLabel}・${picked.length}問）`,
+    mode: 'custom',
+    cbtMode: isCbt,
+    customPassRate: passRate,
+    customConfig: { genreIds, diffVal: config.diffVal || 'all', count: desiredCount, timeLimitSec, passRate },
+    cbtElapsedSec: 0,
+    sessionStartMs: Date.now(),
+    receiptCode: generateReceiptCode(),
+    examRemainingSec: timeLimitSec,
+    questions: picked,
+    index: 0,
+    selections: {},
+    reviewFlags: {},
+    correctCount: 0,
+    earnedKp: 0,
+    spentKp: 0,
+    streak: 0,
+    bestStreak: 0,
+    answered: false,
+    unlockedHints: { 1: false, 2: false, ad: false },
+    records: [],
+    prevAchievements: new Set(state.unlockedAchievements),
+  };
+  persistActiveSession();
+  navigate('quiz');
+  renderCurrentQuestion();
 }
 
 function renderSpecialtyControls() {
@@ -836,6 +962,8 @@ async function startSpecialtyCert(genreId) {
     certGenreId: genreId,
     certPassRate: 75,
     certBonusKp: 120,
+    cbtElapsedSec: 0,
+    sessionStartMs: Date.now(),
     receiptCode: generateReceiptCode(),
     examRemainingSec: isCbt ? certCount * 30 : 0,
     questions: picked,
@@ -920,6 +1048,8 @@ async function startExamGrade(gradeId) {
     mode: 'exam',
     cbtMode: isCbt,
     exam,
+    cbtElapsedSec: 0,
+    sessionStartMs: Date.now(),
     receiptCode: generateReceiptCode(),
     examRemainingSec: exam.timeLimitSec || 0,
     questions: pool,
@@ -956,13 +1086,14 @@ function startTimerIfNeeded() {
     return;
   }
 
-  if ((session.mode === 'exam' || session.mode === 'cert') && session.examRemainingSec > 0) {
+  if ((session.mode === 'exam' || session.mode === 'cert' || session.mode === 'custom') && session.examRemainingSec > 0) {
     timerEl.hidden = false;
     timerEl.textContent = `残り ${formatClock(session.examRemainingSec)}`;
     timerEl.classList.toggle('is-low', session.examRemainingSec <= 30);
     let tick = 0;
     timerInterval = setInterval(() => {
       session.examRemainingSec -= 1;
+      session.cbtElapsedSec = (session.cbtElapsedSec || 0) + 1;
       tick += 1;
       timerEl.textContent = `残り ${formatClock(session.examRemainingSec)}`;
       timerEl.classList.toggle('is-low', session.examRemainingSec <= 30);
@@ -1060,12 +1191,20 @@ function submitCbtExam(isTimeout = false) {
   session.streak = 0;
   session.bestStreak = 0;
 
+  const answeredKeys = Object.keys(session.selections || {});
+  const totalElapsed = session.cbtElapsedSec > 0
+    ? session.cbtElapsedSec
+    : (session.sessionStartMs ? (Date.now() - session.sessionStartMs) / 1000 : 0);
+  const perQuestionSec = answeredKeys.length > 0 && totalElapsed > 0
+    ? Math.min(180, Math.max(0.5, totalElapsed / answeredKeys.length))
+    : 0;
+
   for (let i = 0; i < total; i += 1) {
     const q = session.questions[i];
     const picked = session.selections?.[i];
     const hasPick = picked !== undefined;
     const isCorrect = hasPick && picked === q.answer;
-    recordQuestionResult(state, q, isCorrect);
+    recordQuestionResult(state, q, isCorrect, hasPick ? perQuestionSec : 0);
     let gained = 0;
     if (isCorrect) {
       session.correctCount += 1;
@@ -1084,6 +1223,7 @@ function submitCbtExam(isTimeout = false) {
       isCorrect,
       isTimeout: !hasPick,
       gained,
+      elapsedSec: hasPick ? perQuestionSec : 0,
     });
   }
   finishSession();
@@ -1327,7 +1467,10 @@ function handleAnswer(selectedIdx, elapsedSec) {
   const isCorrect = selectedIdx === q.answer;
   const isTimeout = selectedIdx === -1;
 
-  recordQuestionResult(state, q, isCorrect);
+  const clampedElapsed = !isTimeout && Number.isFinite(elapsedSec) && elapsedSec > 0
+    ? Math.min(180, Math.max(0.5, elapsedSec))
+    : 0;
+  recordQuestionResult(state, q, isCorrect, clampedElapsed);
 
   let gained = 0;
   let breakdown = '';
@@ -1361,6 +1504,7 @@ function handleAnswer(selectedIdx, elapsedSec) {
       isCorrect,
       isTimeout,
       gained,
+      elapsedSec: clampedElapsed,
     });
   }
 
@@ -1464,11 +1608,38 @@ function finishSession() {
 
   const isExam = session.mode === 'exam' && Boolean(session.exam);
   const isCert = session.mode === 'cert' && Boolean(session.certGenreId);
-  const passThreshold = isCert ? (session.certPassRate || 75) : isExam ? session.exam.passRate : 0;
-  const excellentThreshold = isCert ? 88 : isExam ? session.exam.excellentRate : 95;
-  const examPassed = (isExam || isCert) && accuracy >= passThreshold;
-  const examExcellent = (isExam || isCert) && accuracy >= excellentThreshold;
+  const isCustom = session.mode === 'custom';
+  const passThreshold = isCert
+    ? (session.certPassRate || 75)
+    : isCustom
+      ? (session.customPassRate || 75)
+      : isExam
+        ? session.exam.passRate
+        : 0;
+  const excellentThreshold = isCert ? 88 : isCustom ? 92 : isExam ? session.exam.excellentRate : 95;
+  const examPassed = (isExam || isCert || isCustom) && accuracy >= passThreshold;
+  const examExcellent = (isExam || isCert || isCustom) && accuracy >= excellentThreshold;
   const receiptCode = session.receiptCode || generateReceiptCode();
+
+  // セッション内の難易度別内訳＆平均解答時間
+  const diffBreakdown = { 1: { a: 0, c: 0 }, 2: { a: 0, c: 0 }, 3: { a: 0, c: 0 } };
+  let timeSum = 0;
+  let timeCnt = 0;
+  for (const r of session.records) {
+    const dk = [1, 2, 3].includes(r.question?.difficulty) ? r.question.difficulty : 2;
+    diffBreakdown[dk].a += 1;
+    if (r.isCorrect) diffBreakdown[dk].c += 1;
+    if (Number.isFinite(r.elapsedSec) && r.elapsedSec > 0) {
+      timeSum += r.elapsedSec;
+      timeCnt += 1;
+    }
+  }
+  const avgTimeSec = timeCnt > 0 ? Number((timeSum / timeCnt).toFixed(1)) : null;
+
+  // 前回受験との比較（同じジャンル・モードがあれば優先、なければ直前の受験記録）
+  const prevSame = state.history.find((h) => h.mode === session.mode && h.genreId === session.genreId);
+  const prevAny = state.history[0] || null;
+  const compareTarget = prevSame || prevAny;
 
   if (isCert) {
     if (!state.passedCerts) state.passedCerts = {};
@@ -1523,12 +1694,14 @@ function finishSession() {
     accuracy,
     grade: isCert
       ? (examExcellent ? '特優認定' : examPassed ? '専門認定' : '再挑戦')
-      : isExam
+      : (isExam || isCustom)
         ? (examExcellent ? '優秀合格' : examPassed ? '合格' : '再挑戦')
         : grade.letter,
     earnedKp: session.earnedKp,
     spentKp: session.spentKp,
     bestStreak: session.bestStreak,
+    avgTimeSec,
+    diffBreakdown,
     receiptCode,
   };
   state.history.unshift(record);
@@ -1557,7 +1730,7 @@ function finishSession() {
   document.getElementById('res-accuracy').textContent = `正答率 ${accuracy}%`;
 
   const passLine = document.getElementById('res-pass-line');
-  if (isExam || isCert) {
+  if (isExam || isCert || isCustom) {
     passLine.hidden = false;
     passLine.textContent = examExcellent
       ? `基準 ${passThreshold}% を大きく上回り「${isCert ? '特優認定' : '優秀合格'}」を達成しました。`
@@ -1568,22 +1741,51 @@ function finishSession() {
     passLine.hidden = true;
   }
 
+  const growthLine = document.getElementById('res-growth-line');
+  if (growthLine) {
+    if (compareTarget) {
+      const diffPts = accuracy - compareTarget.accuracy;
+      const sign = diffPts > 0 ? '+' : '';
+      const label = prevSame ? '前回（同条件）' : '前回受験';
+      growthLine.textContent = `${label} ${compareTarget.accuracy}点 → 今回 ${accuracy}点（${sign}${diffPts}点）`;
+      growthLine.className = `result-growth-line ${diffPts > 0 ? 'is-up' : diffPts < 0 ? 'is-down' : ''}`;
+      growthLine.hidden = false;
+    } else {
+      growthLine.hidden = true;
+    }
+  }
+
+  const diffLine = document.getElementById('res-diff-line');
+  if (diffLine) {
+    const parts = [1, 2, 3]
+      .filter((d) => diffBreakdown[d].a > 0)
+      .map((d) => `${d === 1 ? '基礎' : d === 2 ? '標準' : '応用'} ${Math.round((diffBreakdown[d].c / diffBreakdown[d].a) * 100)}%（${diffBreakdown[d].c}/${diffBreakdown[d].a}）`);
+    if (parts.length > 0) {
+      diffLine.textContent = `難易度別: ${parts.join(' / ')}`;
+      diffLine.hidden = false;
+    } else {
+      diffLine.hidden = true;
+    }
+  }
+
   document.getElementById('res-grade').textContent = isCert
     ? (examPassed ? '認定' : '再挑戦')
-    : isExam
+    : (isExam || isCustom)
       ? (examPassed ? '合格' : '再挑戦')
       : grade.letter;
-  document.getElementById('res-grade').style.fontSize = (isExam || isCert) ? (examPassed ? '26px' : '20px') : '';
-  document.getElementById('res-grade-label').textContent = (isExam || isCert)
+  document.getElementById('res-grade').style.fontSize = (isExam || isCert || isCustom) ? (examPassed ? '26px' : '20px') : '';
+  document.getElementById('res-grade-label').textContent = (isExam || isCert || isCustom)
     ? (examExcellent ? '特優' : examPassed ? (isCert ? '専門' : '認定') : `基準${passThreshold}%`)
     : grade.label;
 
   const stamp = document.getElementById('res-stamp');
-  stamp.classList.toggle('is-high', (isExam || isCert) ? examPassed : (grade.letter === 'S' || grade.letter === 'A'));
+  stamp.classList.toggle('is-high', (isExam || isCert || isCustom) ? examPassed : (grade.letter === 'S' || grade.letter === 'A'));
 
   document.getElementById('res-earned-kp').textContent = `+${session.earnedKp} KP`;
   document.getElementById('res-spent-kp').textContent = `${session.spentKp} KP`;
   document.getElementById('res-best-streak').textContent = `${session.bestStreak}問`;
+  const avgTimeEl = document.getElementById('res-avg-time');
+  if (avgTimeEl) avgTimeEl.textContent = avgTimeSec !== null ? `${avgTimeSec.toFixed(1)}秒/問` : '未記録';
   document.getElementById('res-rank-title').textContent = rankTitle;
 
   const achBanner = document.getElementById('res-new-achievements');
@@ -1611,6 +1813,7 @@ function finishSession() {
     rankTitle,
     isExam,
     isCert,
+    isCustom,
     passed: examPassed,
     excellent: examExcellent,
     receiptCode,
@@ -1634,6 +1837,7 @@ function finishSession() {
     dateStr: formatDate(record.at),
     isExam,
     isCert,
+    isCustom,
     passed: examPassed,
     excellent: examExcellent,
     passRate: passThreshold,
@@ -1765,10 +1969,16 @@ function renderRadarChart() {
     return { id: f.id, label: f.label, answered: ans, correct: cor, rate };
   });
 
+  const compLabel = (rate, ans) => {
+    if (ans === 0) return '未着手';
+    if (rate >= 85) return '定着';
+    if (rate >= 70) return '良好';
+    return '要強化';
+  };
   legend.innerHTML = values.map((v) => `
     <div class="radar-legend-row">
       <span class="radar-legend-name">${escapeHtml(v.label)}</span>
-      <span class="radar-legend-val">${v.answered > 0 ? `${v.rate}%（${v.correct}/${v.answered}）` : '未受験'}</span>
+      <span class="radar-legend-val">${v.answered > 0 ? `${v.rate}%（${v.correct}/${v.answered}） / ${compLabel(v.rate, v.answered)}` : '未受験'}</span>
     </div>
   `).join('');
 
@@ -1902,9 +2112,141 @@ function renderCertBadges() {
   });
 }
 
+function renderProficiencyReport() {
+  // 1) 前回受験からの成績変化 ＋ 直近10回推移SVG
+  const headEl = document.getElementById('growth-headline');
+  const subEl = document.getElementById('growth-sub');
+  const sparkWrap = document.getElementById('growth-spark-wrap');
+  if (headEl && subEl && sparkWrap) {
+    if (state.history.length >= 2) {
+      const latest = state.history[0];
+      const prev = state.history[1];
+      const diff = latest.accuracy - prev.accuracy;
+      const cls = diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : '';
+      const sign = diff > 0 ? '+' : '';
+      headEl.innerHTML = `前回 ${prev.accuracy}点 → 今回 ${latest.accuracy}点 <span class="${cls}">(${sign}${diff}点)</span>`;
+      subEl.textContent = `最新: ${latest.genreLabel}（${latest.correct}/${latest.total}問） / 直前: ${prev.genreLabel}（${prev.correct}/${prev.total}問）`;
+    } else if (state.history.length === 1) {
+      const only = state.history[0];
+      headEl.textContent = `初回記録 ${only.accuracy}点（${only.correct}/${only.total}問）`;
+      subEl.textContent = 'もう一度受験すると前回からの成長スコア（例: 前回72点 → 今回86点）が表示されます。';
+    } else {
+      headEl.textContent = '2回以上受験すると成長スコアが表示されます';
+      subEl.textContent = '直近の正答率推移と平均解答時間の変化を記録します。';
+    }
+
+    const recent = state.history.slice(0, 10).reverse();
+    if (recent.length >= 2) {
+      const w = 320;
+      const h = 76;
+      const padX = 16;
+      const padY = 12;
+      const pts = recent.map((item, idx) => {
+        const x = padX + ((w - padX * 2) * idx) / (recent.length - 1);
+        const y = padY + (h - padY * 2) * (1 - item.accuracy / 100);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const circles = recent.map((item, idx) => {
+        const x = padX + ((w - padX * 2) * idx) / (recent.length - 1);
+        const y = padY + (h - padY * 2) * (1 - item.accuracy / 100);
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${idx === recent.length - 1 ? 4 : 2.8}" fill="${idx === recent.length - 1 ? 'var(--accent-stamp)' : 'var(--accent-primary)'}"><title>${escapeHtml(item.genreLabel)}: ${item.accuracy}%</title></circle>`;
+      }).join('');
+      sparkWrap.innerHTML = `
+        <svg class="growth-spark-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="直近${recent.length}回の正答率推移">
+          <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="var(--border-line)" stroke-dasharray="3 3"/>
+          <line x1="${padX}" y1="${h / 2}" x2="${w - padX}" y2="${h / 2}" stroke="var(--border-line)" stroke-dasharray="3 3"/>
+          <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="var(--border-line)"/>
+          <polyline fill="none" stroke="var(--accent-primary)" stroke-width="2.2" points="${pts}"/>
+          ${circles}
+        </svg>
+      `;
+    } else {
+      sparkWrap.innerHTML = '';
+    }
+  }
+
+  // 2) 基礎 / 標準 / 応用 正答率 ＋ 平均解答時間
+  const metricsWrap = document.getElementById('proficiency-metrics');
+  if (metricsWrap) {
+    const ds = state.diffStats || {};
+    const diffCard = (d, label) => {
+      const a = ds[d]?.answered || 0;
+      const c = ds[d]?.correct || 0;
+      const pct = a > 0 ? Math.round((c / a) * 100) : null;
+      return `
+        <div class="prof-tile">
+          <span class="prof-tile-label">${label}の正答率</span>
+          <span class="prof-tile-val">${pct !== null ? `${pct}%` : '未記録'}</span>
+          <span class="prof-tile-sub">${a > 0 ? `${c} / ${a}問正解` : '解答後に集計'}</span>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct ?? 0}%; background:var(--accent-primary)"></div></div>
+        </div>
+      `;
+    };
+    const tc = state.timingStats?.count || 0;
+    const tt = state.timingStats?.totalSec || 0;
+    const avg = tc > 0 ? (tt / tc).toFixed(1) : null;
+    metricsWrap.innerHTML = `
+      ${diffCard(1, '基礎問題')}
+      ${diffCard(2, '標準問題')}
+      ${diffCard(3, '応用・難問')}
+      <div class="prof-tile">
+        <span class="prof-tile-label">平均解答時間</span>
+        <span class="prof-tile-val">${avg !== null ? `${avg}秒` : '未記録'}</span>
+        <span class="prof-tile-sub">${tc > 0 ? `計測 ${tc}問平均` : '今後の解答から自動計測'}</span>
+      </div>
+    `;
+  }
+
+  // 3) 得意分野 / 苦手分野 TOP3
+  const swWrap = document.getElementById('strength-weakness-grid');
+  if (swWrap) {
+    const played = GENRES.map((g) => {
+      const gs = state.genreStats[g.id];
+      if (!gs || !gs.answered) return null;
+      return {
+        id: g.id,
+        name: g.name,
+        shortName: g.shortName,
+        answered: gs.answered,
+        correct: gs.correct,
+        rate: Math.round((gs.correct / gs.answered) * 100),
+      };
+    }).filter(Boolean);
+
+    const strengths = [...played].sort((a, b) => (b.rate - a.rate) || (b.answered - a.answered)).slice(0, 3);
+    const weaknesses = [...played].sort((a, b) => (a.rate - b.rate) || (b.answered - a.answered)).slice(0, 3);
+
+    const renderList = (items, emptyMsg, btnLabel) => {
+      if (items.length === 0) return `<p class="prof-tile-sub">${emptyMsg}</p>`;
+      return `<ul class="sw-list">${items.map((item) => `
+        <li class="sw-row">
+          <span>${escapeHtml(item.shortName)}</span>
+          <span class="sw-row-meta">${item.rate}%（${item.correct}/${item.answered}）</span>
+          <button type="button" class="sw-challenge-btn" data-sw-genre="${item.id}">${btnLabel}</button>
+        </li>
+      `).join('')}</ul>`;
+    };
+
+    swWrap.innerHTML = `
+      <div class="sw-card">
+        <h4>得意分野（正答率 上位）</h4>
+        ${renderList(strengths, '分野ごとの問題に答えると得意分野が表示されます。', 'さらに挑む')}
+      </div>
+      <div class="sw-card">
+        <h4>強化おすすめ分野（苦手・復習候補）</h4>
+        ${renderList(weaknesses, '問題に答えると優先復習すべき分野が表示されます。', '克服する')}
+      </div>
+    `;
+    swWrap.querySelectorAll('[data-sw-genre]').forEach((btn) => {
+      btn.addEventListener('click', () => startQuiz({ genreId: btn.dataset.swGenre, mode: 'standard' }));
+    });
+  }
+}
+
 function renderRecords() {
   renderStreakCalendar();
   renderCertBadges();
+  renderProficiencyReport();
   renderRadarChart();
   const acc = state.stats.totalAnswered > 0
     ? Math.round((state.stats.totalCorrect / state.stats.totalAnswered) * 100)
@@ -2173,6 +2515,37 @@ function bindEvents() {
     if (id) startSpecialtyCert(id);
   });
 
+  // Custom exam builder (自作検定モード)
+  document.querySelectorAll('#custom-presets [data-custom-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.customPreset;
+      document.querySelectorAll('#custom-presets .chip').forEach((c) => c.classList.toggle('is-active', c === btn));
+      document.querySelectorAll('#custom-genre-list input[type="checkbox"]').forEach((cb) => {
+        if (preset === 'all') cb.checked = true;
+        else if (preset === 'clear') cb.checked = false;
+        else cb.checked = GENRE_MAP[cb.value]?.field === preset;
+      });
+      updateCustomPoolPreview();
+    });
+  });
+  ['custom-difficulty', 'custom-count'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', updateCustomPoolPreview);
+  });
+  document.getElementById('btn-start-custom-exam')?.addEventListener('click', () => {
+    const genreIds = getSelectedCustomGenres();
+    if (genreIds.length === 0) {
+      showToast('1つ以上の分野を選択してください。');
+      return;
+    }
+    startCustomExam({
+      genreIds,
+      diffVal: document.getElementById('custom-difficulty').value,
+      count: Number(document.getElementById('custom-count').value) || 20,
+      timeLimitSec: Number(document.getElementById('custom-time').value) || 0,
+      passRate: Number(document.getElementById('custom-pass').value) || 75,
+    });
+  });
+
   // CBT controls
   document.getElementById('btn-review-flag').addEventListener('click', () => {
     if (!session || !session.cbtMode) return;
@@ -2232,6 +2605,8 @@ function bindEvents() {
     if (!session) return navigate('home');
     if (session.mode === 'cert' && session.certGenreId) {
       startSpecialtyCert(session.certGenreId);
+    } else if (session.mode === 'custom' && session.customConfig) {
+      startCustomExam(session.customConfig);
     } else if (session.mode === 'exam' && session.exam) {
       startExamGrade(session.exam.id);
     } else if (session.mode === 'single' && session.questions?.[0]?.id) {
@@ -2295,6 +2670,15 @@ function bindEvents() {
           ...imported,
           stats: { ...state.stats, ...imported.stats },
           genreStats: imported.genreStats && typeof imported.genreStats === 'object' ? imported.genreStats : {},
+          diffStats: {
+            1: { answered: 0, correct: 0, ...(imported.diffStats?.[1] || {}) },
+            2: { answered: 0, correct: 0, ...(imported.diffStats?.[2] || {}) },
+            3: { answered: 0, correct: 0, ...(imported.diffStats?.[3] || {}) },
+          },
+          timingStats: {
+            totalSec: Number(imported.timingStats?.totalSec) || 0,
+            count: Number(imported.timingStats?.count) || 0,
+          },
           wrongIds: Array.isArray(imported.wrongIds) ? imported.wrongIds : [],
           seenIds: Array.isArray(imported.seenIds) ? imported.seenIds : [],
           ledger: Array.isArray(imported.ledger) ? imported.ledger : [],
@@ -2457,6 +2841,7 @@ function init() {
   renderHeroDailyQuestion();
   renderExamGrid();
   renderSpecialtyControls();
+  renderCustomExamBuilder();
   renderFieldTabs();
   renderGenreGrid();
   renderHomeArticles();

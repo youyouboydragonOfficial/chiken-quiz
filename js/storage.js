@@ -22,6 +22,12 @@ export function createDefaultState() {
       dailyCompletedDates: [],
     },
     genreStats: {},
+    diffStats: {
+      1: { answered: 0, correct: 0 },
+      2: { answered: 0, correct: 0 },
+      3: { answered: 0, correct: 0 },
+    },
+    timingStats: { totalSec: 0, count: 0 },
     wrongIds: [],
     seenIds: [],
     ledger: [
@@ -54,6 +60,15 @@ export function loadState() {
       ...parsed,
       stats: { ...base.stats, ...(parsed.stats || {}) },
       genreStats: parsed.genreStats || {},
+      diffStats: {
+        1: { answered: 0, correct: 0, ...(parsed.diffStats?.[1] || {}) },
+        2: { answered: 0, correct: 0, ...(parsed.diffStats?.[2] || {}) },
+        3: { answered: 0, correct: 0, ...(parsed.diffStats?.[3] || {}) },
+      },
+      timingStats: {
+        totalSec: Number(parsed.timingStats?.totalSec) || 0,
+        count: Number(parsed.timingStats?.count) || 0,
+      },
       wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
       seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
       ledger: Array.isArray(parsed.ledger) ? parsed.ledger : base.ledger,
@@ -98,7 +113,7 @@ export function addKp(state, amount, reason) {
   }
 }
 
-export function recordQuestionResult(state, question, isCorrect) {
+export function recordQuestionResult(state, question, isCorrect, elapsedSec = 0) {
   state.stats.totalAnswered += 1;
   const today = getTodayKey();
   if (!state.dailyActivity) state.dailyActivity = {};
@@ -111,6 +126,19 @@ export function recordQuestionResult(state, question, isCorrect) {
   }
   state.genreStats[question.genre].answered += 1;
 
+  if (!state.diffStats) {
+    state.diffStats = { 1: { answered: 0, correct: 0 }, 2: { answered: 0, correct: 0 }, 3: { answered: 0, correct: 0 } };
+  }
+  const dKey = [1, 2, 3].includes(question.difficulty) ? question.difficulty : 2;
+  if (!state.diffStats[dKey]) state.diffStats[dKey] = { answered: 0, correct: 0 };
+  state.diffStats[dKey].answered += 1;
+
+  if (Number.isFinite(elapsedSec) && elapsedSec > 0) {
+    if (!state.timingStats) state.timingStats = { totalSec: 0, count: 0 };
+    state.timingStats.totalSec += Math.min(180, Math.max(0.5, elapsedSec));
+    state.timingStats.count += 1;
+  }
+
   if (isCorrect) {
     state.stats.totalCorrect += 1;
     state.stats.currentStreak += 1;
@@ -118,6 +146,7 @@ export function recordQuestionResult(state, question, isCorrect) {
       state.stats.bestStreak = state.stats.currentStreak;
     }
     state.genreStats[question.genre].correct += 1;
+    state.diffStats[dKey].correct += 1;
     state.wrongIds = state.wrongIds.filter((id) => id !== question.id);
   } else {
     state.stats.currentStreak = 0;

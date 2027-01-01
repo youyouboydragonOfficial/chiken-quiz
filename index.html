@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>知験 CHIKEN | 総合知識能力評価・全48分野2,000問超</title>
-  <meta name="description" content="知験（CHIKEN）は、本番CBT形式・途中保存・独自の級位別模擬検定（5級〜1級）・全48分野の専門認定試験と解説図鑑12記事を備えたオンライン知識クイズ・学習アーカイブです。">
+  <meta name="description" content="知験（CHIKEN）は、本番CBT形式・途中保存・独自の級位別模擬検定（5級〜1級・特級）・自作検定モード・全48分野の専門認定試験と実力判定レポートを備えたオンライン知識クイズ・学習アーカイブです。">
   <link rel="canonical" href="https://youyouboydragonofficial.github.io/chiken-quiz/">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=20270101d">
+  <link rel="stylesheet" href="./css/styles.css?v=20270101e">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
 </head>
@@ -98,7 +98,7 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <h1 class="hero-title">確かな知識を、測り、極める。</h1>
-            <p class="hero-lead">IT・科学・歴史・社会・文化・生活まで全48分野・<strong id="hero-lead-count">2,030問</strong>を体系収録。独自の<strong>知験5級〜1級</strong>の模擬検定で現在の到達度を測れます。</p>
+            <p class="hero-lead">IT・科学・歴史・社会・文化・生活まで全48分野・<strong id="hero-lead-count">2,030問</strong>を体系収録。独自の<strong>知験5級〜1級・特級</strong>の模擬検定や自作検定で到達度を測れます。</p>
             <div class="hero-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-scroll-exams">
                 <span id="hero-play-icon" aria-hidden="true"></span>
@@ -159,6 +159,87 @@
               </div>
             </div>
             <div class="flagship-certs" id="flagship-certs"></div>
+          </div>
+
+          <div class="custom-exam-box" id="custom-exam-box">
+            <div class="custom-exam-head">
+              <div>
+                <h3>自作検定モード（カスタム模擬試験）</h3>
+                <p>分野・難易度・問題数・制限時間・合格基準を自由に組み合わせて自分だけの模擬試験を作成できます（上の「本番CBT / 逐次解説」切替に連動）。</p>
+              </div>
+              <span class="custom-pool-badge" id="custom-pool-info">対象プール: 2,030問</span>
+            </div>
+
+            <div class="custom-presets" id="custom-presets" role="group" aria-label="分野プリセット">
+              <span class="ctrl-label">分野選択</span>
+              <button type="button" class="chip is-active" data-custom-preset="all">全48分野</button>
+              <button type="button" class="chip" data-custom-preset="tech">IT・工学系</button>
+              <button type="button" class="chip" data-custom-preset="science">科学・医療系</button>
+              <button type="button" class="chip" data-custom-preset="humanities">歴史・社会・法系</button>
+              <button type="button" class="chip" data-custom-preset="culture">文化・心理系</button>
+              <button type="button" class="chip" data-custom-preset="life">日常・健康・実務系</button>
+              <button type="button" class="chip" data-custom-preset="clear">解除</button>
+            </div>
+
+            <details class="custom-genre-details">
+              <summary>分野を個別に選ぶ（<span id="custom-selected-count">48</span> / 48分野選択中）</summary>
+              <div class="custom-genre-list" id="custom-genre-list"></div>
+            </details>
+
+            <div class="custom-controls-grid">
+              <label class="custom-field">
+                <span>難易度</span>
+                <select id="custom-difficulty" class="form-input">
+                  <option value="all">すべて（基礎・標準・応用）</option>
+                  <option value="1">基礎のみ</option>
+                  <option value="2">標準のみ</option>
+                  <option value="3">応用・難問のみ</option>
+                  <option value="2-3">標準＋応用・難問</option>
+                </select>
+              </label>
+
+              <label class="custom-field">
+                <span>問題数</span>
+                <select id="custom-count" class="form-input">
+                  <option value="10">10問</option>
+                  <option value="20" selected>20問</option>
+                  <option value="30">30問</option>
+                  <option value="50">50問</option>
+                  <option value="80">80問</option>
+                  <option value="100">100問</option>
+                </select>
+              </label>
+
+              <label class="custom-field">
+                <span>制限時間</span>
+                <select id="custom-time" class="form-input">
+                  <option value="0">制限なし</option>
+                  <option value="300">5分</option>
+                  <option value="600">10分</option>
+                  <option value="900" selected>15分</option>
+                  <option value="1200">20分</option>
+                  <option value="1800">30分</option>
+                  <option value="2700">45分</option>
+                  <option value="3600">60分</option>
+                </select>
+              </label>
+
+              <label class="custom-field">
+                <span>合格基準</span>
+                <select id="custom-pass" class="form-input">
+                  <option value="60">60%以上</option>
+                  <option value="70">70%以上</option>
+                  <option value="75" selected>75%以上</option>
+                  <option value="80">80%以上</option>
+                  <option value="90">90%以上</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="custom-exam-actions">
+              <button type="button" class="btn btn-primary" id="btn-start-custom-exam">自作検定を開始</button>
+              <span class="custom-exam-note" id="custom-exam-note">制限時間がある場合は時間切れで自動採点されます。</span>
+            </div>
           </div>
         </div>
       </div>
@@ -367,6 +448,8 @@
                 <span class="result-accuracy" id="res-accuracy">正答率 0%</span>
               </div>
               <p class="result-pass-line" id="res-pass-line" hidden></p>
+              <p class="result-growth-line" id="res-growth-line" hidden></p>
+              <p class="result-diff-line" id="res-diff-line" hidden></p>
             </div>
             <div class="result-stamp" id="res-stamp" aria-label="評価ランク">
               <span class="stamp-letter" id="res-grade">B</span>
@@ -386,6 +469,10 @@
             <div>
               <dt>最高連続</dt>
               <dd id="res-best-streak">0問</dd>
+            </div>
+            <div>
+              <dt>平均解答時間</dt>
+              <dd id="res-avg-time">未記録</dd>
             </div>
             <div>
               <dt>称号</dt>
@@ -484,15 +571,29 @@
         <section class="panel-box radar-panel section-gap">
           <div class="radar-panel-head">
             <div>
-              <h3 class="panel-title">5分野バランス・レーダーチャート</h3>
-              <p class="panel-desc">分野別の正答率（％）を公式成績票風に可視化しています。</p>
+              <h3 class="panel-title">実力判定レポート（成長・難易度・速度・分野別理解度）</h3>
+              <p class="panel-desc">レーダーチャートに加え、難易度別の正答率・平均解答時間・前回受験からの成績変化・得意/苦手分野を詳しく分析します。</p>
             </div>
             <button type="button" class="btn btn-outline-sm" id="btn-start-bookmark-from-records">しおり問題を解く（<span id="records-bm-count">0</span>問）</button>
           </div>
+
+          <div class="growth-banner" id="growth-banner">
+            <div class="growth-banner-copy">
+              <span class="growth-kicker">前回受験からの成績変化</span>
+              <div class="growth-headline" id="growth-headline">2回以上受験すると成長スコアが表示されます</div>
+              <p class="growth-sub" id="growth-sub">直近の正答率推移と平均解答時間の変化を記録します。</p>
+            </div>
+            <div class="growth-spark-wrap" id="growth-spark-wrap" aria-label="直近セッション正答率の推移グラフ"></div>
+          </div>
+
+          <div class="proficiency-summary-grid" id="proficiency-metrics"></div>
+
           <div class="radar-layout">
             <canvas id="radar-canvas" class="radar-canvas" width="460" height="360" aria-label="5分野別正答率レーダーチャート"></canvas>
             <div class="radar-legend" id="radar-legend"></div>
           </div>
+
+          <div class="sw-grid" id="strength-weakness-grid"></div>
         </section>
 
         <div class="records-columns section-gap">
@@ -703,6 +804,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=20270101d"></script>
+  <script type="module" src="./js/app.js?v=20270101e"></script>
 </body>
 </html>
