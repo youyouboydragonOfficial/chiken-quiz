@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=20270101j">
+  <link rel="stylesheet" href="./css/styles.css?v=20270101k">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
 </head>
@@ -142,7 +142,7 @@
               <p class="section-subtitle">全48分野から難易度配分して出題。途中保存・本番CBT一括採点・合格通知証PNGに対応（時間制限のある級は時間切れで自動採点）。</p>
             </div>
             <div class="cbt-style-toggle" id="exam-style-toggle" role="group" aria-label="解答方式">
-              <button type="button" class="style-btn is-active" data-exam-style="cbt">本番CBT（一括採点）</button>
+              <button type="button" class="style-btn is-active" data-exam-style="cbt">本番CBT（一括採点・修正可）</button>
               <button type="button" class="style-btn" data-exam-style="instant">逐次解説（練習）</button>
             </div>
           </div>
@@ -453,10 +453,20 @@
               <strong>参考資料・一次情報:</strong> <a id="feedback-source-link" href="#" target="_blank" rel="noopener noreferrer"></a>
             </div>
             <div class="feedback-actions">
+              <button type="button" class="btn btn-secondary" id="btn-prev-question" hidden>前の問題へ</button>
               <button type="button" class="btn btn-primary btn-lg" id="btn-next-question">次の問題へ</button>
-              <button type="button" class="btn btn-outline-sm" id="btn-share-single-q">この1問をリンク共有</button>
+              <button type="button" class="btn btn-outline-sm" id="btn-share-single-q">この1問のURLをコピー</button>
               <button type="button" class="btn btn-text btn-report-q" id="btn-report-q">誤りを報告</button>
-              <span class="shortcut-hint">Enterキーで次へ</span>
+              <span class="shortcut-hint">Enterで次へ / ←→で移動</span>
+            </div>
+            <div class="share-link-bar" id="share-link-bar" hidden>
+              <label for="share-link-url" class="share-link-label">共有用URL（このリンクだけで問題が直接開きます）</label>
+              <div class="share-link-row">
+                <input type="text" id="share-link-url" class="form-input share-link-input" readonly aria-label="1問チャレンジ共有URL">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-share-url-only">URLコピー</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-share-with-text">問題文付きコピー</button>
+                <a class="btn btn-outline-sm" id="btn-share-x-link" href="#" target="_blank" rel="noopener noreferrer">Xで出題</a>
+              </div>
             </div>
           </div>
         </article>
@@ -912,6 +922,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=20270101j"></script>
+  <script type="module" src="./js/app.js?v=20270101k"></script>
 </body>
 </html>

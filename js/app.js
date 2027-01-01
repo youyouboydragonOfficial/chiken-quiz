@@ -1,4 +1,4 @@
-import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101j';
+import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101k';
 import {
   TOTAL_QUESTIONS,
   GENRE_COUNTS,
@@ -11,13 +11,13 @@ import {
   loadQuestionsByIds,
   loadQuestionById,
   getQuestionFromCache,
-} from '../data/questions.js?v=20270101j';
-import { getQuestionSource } from '../data/references.js?v=20270101j';
-import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101j';
-import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101j';
-import { SITE_CONFIG } from '../data/config.js?v=20270101j';
-import { icon, brandEmblem } from './icons.js?v=20270101j';
-import { renderDiagram } from './diagrams.js?v=20270101j';
+} from '../data/questions.js?v=20270101k';
+import { getQuestionSource } from '../data/references.js?v=20270101k';
+import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101k';
+import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101k';
+import { SITE_CONFIG } from '../data/config.js?v=20270101k';
+import { icon, brandEmblem } from './icons.js?v=20270101k';
+import { renderDiagram } from './diagrams.js?v=20270101k';
 import {
   HINT_COST_1,
   HINT_COST_2,
@@ -27,9 +27,9 @@ import {
   recordQuestionResult,
   getTodayKey,
   resetState,
-} from './storage.js?v=20270101j';
-import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101j';
-import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101j';
+} from './storage.js?v=20270101k';
+import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101k';
+import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101k';
 
 const MODE_LABELS = {
   standard: '通常演習',
@@ -167,6 +167,60 @@ function showToast(message) {
   setTimeout(() => {
     el.remove();
   }, 3000);
+}
+
+function getSingleQuestionUrl(questionId) {
+  const base = /^https?:\/\//.test(window.location.href)
+    ? window.location.href.split('?')[0].split('#')[0]
+    : 'https://youyouboydragonofficial.github.io/chiken-quiz/';
+  return `${base}?q=${encodeURIComponent(questionId)}`;
+}
+
+async function copyTextSafely(text) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback below
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
+function openShareLinkBar(q) {
+  const bar = document.getElementById('share-link-bar');
+  const input = document.getElementById('share-link-url');
+  const xLink = document.getElementById('btn-share-x-link');
+  if (!bar || !input || !q) return;
+  const url = getSingleQuestionUrl(q.id);
+  input.value = url;
+  if (xLink) {
+    const tweetText = `【知験 CHIKEN】この1問、解ける？\n${q.question.slice(0, 70)}${q.question.length > 70 ? '…' : ''}\n${url}`;
+    xLink.href = buildXIntentUrl(tweetText);
+  }
+  bar.hidden = false;
+  input.focus();
+  input.select();
+}
+
+function getRecordForCurrentQuestion(q) {
+  if (!session || !q) return null;
+  return session.records.find((r) => r.question && r.question.id === q.id) || null;
 }
 
 function formatDate(iso) {
@@ -1201,7 +1255,32 @@ function startTimerIfNeeded() {
       if (tick % 5 === 0) persistActiveSession();
       if (session.examRemainingSec <= 0) {
         stopTimer();
-        if (session.cbtMode) {
+        if (e.key === 'ArrowLeft' && session.index > 0) {
+      e.preventDefault();
+      stopTimer();
+      session.index -= 1;
+      persistActiveSession();
+      renderCurrentQuestion();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      if (session.cbtMode && session.index + 1 < session.questions.length) {
+        e.preventDefault();
+        session.index += 1;
+        persistActiveSession();
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      if (!session.cbtMode && session.answered) {
+        e.preventDefault();
+        advanceQuestion();
+        return;
+      }
+    }
+
+    if (session.cbtMode) {
           submitCbtExam(true);
         } else {
           for (let i = session.index; i < session.questions.length; i += 1) {
@@ -1263,17 +1342,39 @@ function renderCbtNavStrip() {
     });
     const status = document.getElementById('cbt-bottom-status');
     if (status) {
-      status.textContent = `解答済 ${Object.keys(session.selections || {}).length} / ${session.questions.length}`;
+      status.textContent = `解答済 ${Object.keys(session.selections || {}).length} / ${session.questions.length}（提出前は何度でも修正可）`;
     }
   } else {
     finishBtn.hidden = true;
-    strip.innerHTML = session.questions.map((_, i) => {
-      const rec = session.records[i];
+    const frontier = Math.min(session.records.length, session.questions.length - 1);
+    strip.innerHTML = session.questions.map((q, i) => {
+      const rec = getRecordForCurrentQuestion(q);
+      const canJump = Boolean(rec) || i === frontier;
       let cls = 'cbt-dot';
+      if (i === session.index) cls += ' is-current';
       if (rec) cls += rec.isCorrect ? ' is-ok' : ' is-ng';
-      else if (i === session.index) cls += ' is-current';
+      if (canJump) {
+        cls += ' is-clickable';
+        return `<button type="button" class="${cls}" data-quiz-jump="${i}" aria-label="第${i + 1}問へ移動">${i + 1}</button>`;
+      }
       return `<span class="${cls}" aria-label="第${i + 1}問">${i + 1}</span>`;
     }).join('');
+    strip.querySelectorAll('[data-quiz-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.quizJump);
+        if (Number.isInteger(target) && target >= 0 && target < session.questions.length) {
+          stopTimer();
+          session.index = target;
+          persistActiveSession();
+          renderCurrentQuestion();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      });
+    });
+    const status = document.getElementById('cbt-bottom-status');
+    if (status) {
+      status.textContent = `解答済 ${session.records.length} / ${session.questions.length}（番号ボタンで振り返り可）`;
+    }
   }
 }
 
@@ -1443,7 +1544,32 @@ function renderCurrentQuestion() {
   choicesGrid.querySelectorAll('[data-choice]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.choice);
-      if (session.cbtMode) {
+      if (e.key === 'ArrowLeft' && session.index > 0) {
+      e.preventDefault();
+      stopTimer();
+      session.index -= 1;
+      persistActiveSession();
+      renderCurrentQuestion();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      if (session.cbtMode && session.index + 1 < session.questions.length) {
+        e.preventDefault();
+        session.index += 1;
+        persistActiveSession();
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      if (!session.cbtMode && session.answered) {
+        e.preventDefault();
+        advanceQuestion();
+        return;
+      }
+    }
+
+    if (session.cbtMode) {
         if (!session.selections) session.selections = {};
         session.selections[session.index] = idx;
         playTone('click');
@@ -1462,10 +1588,22 @@ function renderCurrentQuestion() {
   if (session.cbtMode) {
     cbtBottom.hidden = false;
     document.getElementById('btn-cbt-prev').disabled = session.index === 0;
-    document.getElementById('btn-cbt-next').textContent = session.index + 1 >= session.questions.length ? '提出して一括採点' : '次の問題';
+    const nextCbt = document.getElementById('btn-cbt-next');
+    nextCbt.hidden = false;
+    nextCbt.textContent = session.index + 1 >= session.questions.length ? '提出して一括採点' : '次の問題';
+  } else if (session.index > 0 || session.records.length > 0) {
+    cbtBottom.hidden = false;
+    document.getElementById('btn-cbt-prev').disabled = session.index === 0;
+    const nextCbt = document.getElementById('btn-cbt-next');
+    const recCheck = getRecordForCurrentQuestion(q);
+    nextCbt.hidden = !recCheck;
+    nextCbt.textContent = session.index + 1 >= session.questions.length ? '結果レポートを見る' : '次の問題';
   } else {
     cbtBottom.hidden = true;
   }
+
+  const shareBarReset = document.getElementById('share-link-bar');
+  if (shareBarReset) shareBarReset.hidden = true;
 
   // Reset Hint Panel
   const costs = getHintCosts(q);
@@ -1499,6 +1637,15 @@ function renderCurrentQuestion() {
   document.getElementById('feedback-panel').hidden = true;
   const sourceWrapReset = document.getElementById('feedback-source');
   if (sourceWrapReset) sourceWrapReset.hidden = true;
+
+  // 逐次解説モードで既に解答済みの問題に戻った場合は、再採点せず保存済みの解説を復元
+  const existingRec = !session.cbtMode ? getRecordForCurrentQuestion(q) : null;
+  if (existingRec) {
+    stopTimer();
+    session.answered = true;
+    applyFeedbackUI(q, existingRec.selectedIdx, existingRec.isCorrect, existingRec.isTimeout, existingRec.breakdown || (existingRec.gained > 0 ? `+${existingRec.gained} KP` : '+0 KP'), true);
+    return;
+  }
 
   startTimerIfNeeded();
 }
@@ -1607,6 +1754,7 @@ function handleAnswer(selectedIdx, elapsedSec) {
       isCorrect,
       isTimeout,
       gained,
+      breakdown,
       elapsedSec: clampedElapsed,
     });
   }
@@ -1617,6 +1765,10 @@ function handleAnswer(selectedIdx, elapsedSec) {
   updateHeaderStats();
   renderCbtNavStrip();
 
+  applyFeedbackUI(q, selectedIdx, isCorrect, isTimeout, breakdown, false);
+}
+
+function applyFeedbackUI(q, selectedIdx, isCorrect, isTimeout, breakdown, isRevisiting) {
   // Choice visual state
   document.querySelectorAll('#choices-grid .choice-btn').forEach((btn, idx) => {
     btn.disabled = true;
@@ -1638,7 +1790,7 @@ function handleAnswer(selectedIdx, elapsedSec) {
   const verdictEl = document.getElementById('feedback-verdict');
   verdictEl.textContent = isTimeout ? '時間切れ（不正解）' : isCorrect ? '正解' : '不正解';
   verdictEl.className = `feedback-verdict ${isCorrect ? 'is-correct' : 'is-wrong'}`;
-  document.getElementById('feedback-kp').textContent = breakdown;
+  document.getElementById('feedback-kp').textContent = isRevisiting ? `振り返り中（${breakdown}）` : breakdown;
   document.getElementById('feedback-correct-answer').innerHTML = `正答: ${KEY_LABELS[q.answer]}. ${formatRichText(q.choices[q.answer])}`;
   document.getElementById('feedback-exp-text').innerHTML = formatRichText(q.explanation);
 
@@ -1661,12 +1813,30 @@ function handleAnswer(selectedIdx, elapsedSec) {
     sourceWrap.hidden = true;
   }
 
+  const prevBtn = document.getElementById('btn-prev-question');
+  if (prevBtn) {
+    prevBtn.hidden = session.index <= 0;
+  }
   const nextBtn = document.getElementById('btn-next-question');
   nextBtn.textContent = session.index + 1 >= session.questions.length ? '結果レポートを見る' : '次の問題へ';
 
+  const bottomNav = document.getElementById('cbt-bottom-nav');
+  const bottomNext = document.getElementById('btn-cbt-next');
+  const bottomPrev = document.getElementById('btn-cbt-prev');
+  if (bottomNav && !session.cbtMode && session.questions.length > 1) {
+    bottomNav.hidden = false;
+    if (bottomPrev) bottomPrev.disabled = session.index === 0;
+    if (bottomNext) {
+      bottomNext.hidden = false;
+      bottomNext.textContent = session.index + 1 >= session.questions.length ? '結果レポートを見る' : '次の問題';
+    }
+  }
+
   const panel = document.getElementById('feedback-panel');
   panel.hidden = false;
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!isRevisiting) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 function advanceQuestion() {
@@ -1966,10 +2136,20 @@ function finishSession() {
           const src = getQuestionSource(r.question);
           return src ? `<p><strong>参考資料:</strong> <a class="review-source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.label)}</a></p>` : '';
         })()}
-        <p><button type="button" class="btn btn-outline-sm" data-review-report="${escapeHtml(r.question.id)}">この問題の誤りを報告</button></p>
+        <div class="review-actions">
+          <button type="button" class="btn btn-outline-sm" data-review-copy="${escapeHtml(r.question.id)}">URLをコピー</button>
+          <button type="button" class="btn btn-outline-sm" data-review-report="${escapeHtml(r.question.id)}">この問題の誤りを報告</button>
+        </div>
       </div>
     </details>
   `).join('');
+  reviewList.querySelectorAll('[data-review-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = getSingleQuestionUrl(btn.dataset.reviewCopy);
+      const ok = await copyTextSafely(url);
+      showToast(ok ? `URLをコピーしました: ${url}` : url);
+    });
+  });
   reviewList.querySelectorAll('[data-review-report]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const q = getQuestionFromCache(btn.dataset.reviewReport);
@@ -2730,40 +2910,66 @@ function bindEvents() {
     renderCbtNavStrip();
     persistActiveSession();
   });
-  document.getElementById('btn-cbt-prev').addEventListener('click', () => {
-    if (!session || !session.cbtMode || session.index <= 0) return;
+  document.getElementById('btn-prev-question')?.addEventListener('click', () => {
+    if (!session || session.index <= 0) return;
+    stopTimer();
     session.index -= 1;
     persistActiveSession();
     renderCurrentQuestion();
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
-  document.getElementById('btn-cbt-next').addEventListener('click', () => {
-    if (!session || !session.cbtMode) return;
-    if (session.index + 1 < session.questions.length) {
-      session.index += 1;
-      persistActiveSession();
-      renderCurrentQuestion();
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    } else {
-      submitCbtExam(false);
+  document.getElementById('btn-cbt-prev')?.addEventListener('click', () => {
+    if (!session || session.index <= 0) return;
+    stopTimer();
+    session.index -= 1;
+    persistActiveSession();
+    renderCurrentQuestion();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  document.getElementById('btn-cbt-next')?.addEventListener('click', () => {
+    if (!session) return;
+    if (session.cbtMode) {
+      if (session.index + 1 < session.questions.length) {
+        session.index += 1;
+        persistActiveSession();
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else {
+        submitCbtExam(false);
+      }
+    } else if (session.answered) {
+      advanceQuestion();
     }
   });
-  document.getElementById('btn-cbt-finish').addEventListener('click', () => submitCbtExam(false));
+  document.getElementById('btn-cbt-finish')?.addEventListener('click', () => submitCbtExam(false));
 
-  // Share single question challenge link & error report
-  document.getElementById('btn-share-single-q').addEventListener('click', async () => {
+  // Share single question challenge link (URL only by default + inline bar) & error report
+  document.getElementById('btn-share-single-q')?.addEventListener('click', async () => {
     if (!session) return;
     const q = session.questions[session.index];
-    const base = /^https?:\/\//.test(window.location.href)
-      ? window.location.href.split('?')[0].split('#')[0]
-      : 'https://youyouboydragonofficial.github.io/chiken-quiz/';
-    const url = `${base}?q=${encodeURIComponent(q.id)}`;
-    try {
-      await navigator.clipboard.writeText(`【知験 CHIKEN】この1問、解ける？\n${q.question}\n${url}`);
-      showToast('1問チャレンジURLをコピーしました。Xや友達に送れます！');
-    } catch {
-      showToast(url);
-    }
+    const url = getSingleQuestionUrl(q.id);
+    const ok = await copyTextSafely(url);
+    openShareLinkBar(q);
+    showToast(ok ? '問題URLのみをコピーしました（そのまま貼り付けて使えます）' : '下の欄からURLをコピーしてください。');
+  });
+  document.getElementById('btn-share-url-only')?.addEventListener('click', async () => {
+    if (!session) return;
+    const q = session.questions[session.index];
+    const url = getSingleQuestionUrl(q.id);
+    const ok = await copyTextSafely(url);
+    const input = document.getElementById('share-link-url');
+    if (input) { input.focus(); input.select(); }
+    showToast(ok ? 'URLのみをコピーしました。' : 'URLを選択しました。Ctrl+Cでコピーしてください。');
+  });
+  document.getElementById('btn-share-with-text')?.addEventListener('click', async () => {
+    if (!session) return;
+    const q = session.questions[session.index];
+    const url = getSingleQuestionUrl(q.id);
+    const ok = await copyTextSafely(`【知験 CHIKEN】この1問、解ける？\n${q.question}\n${url}`);
+    showToast(ok ? '問題文＋URLをコピーしました。' : 'コピーできませんでした。');
+  });
+  document.getElementById('share-link-url')?.addEventListener('click', (e) => {
+    e.target.select();
   });
   document.getElementById('btn-report-q').addEventListener('click', () => {
     if (!session) return;
@@ -3092,6 +3298,31 @@ function bindEvents() {
     if (!document.getElementById('ad-modal').hidden) return;
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
     if (e.key === 'Enter' && e.target.closest('button, a')) return;
+
+    if (e.key === 'ArrowLeft' && session.index > 0) {
+      e.preventDefault();
+      stopTimer();
+      session.index -= 1;
+      persistActiveSession();
+      renderCurrentQuestion();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      if (session.cbtMode && session.index + 1 < session.questions.length) {
+        e.preventDefault();
+        session.index += 1;
+        persistActiveSession();
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      if (!session.cbtMode && session.answered) {
+        e.preventDefault();
+        advanceQuestion();
+        return;
+      }
+    }
 
     if (session.cbtMode) {
       const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3, A: 0, B: 1, C: 2, D: 3 };
