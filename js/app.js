@@ -1,4 +1,4 @@
-import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101k';
+import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101l';
 import {
   TOTAL_QUESTIONS,
   GENRE_COUNTS,
@@ -11,13 +11,13 @@ import {
   loadQuestionsByIds,
   loadQuestionById,
   getQuestionFromCache,
-} from '../data/questions.js?v=20270101k';
-import { getQuestionSource } from '../data/references.js?v=20270101k';
-import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101k';
-import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101k';
-import { SITE_CONFIG } from '../data/config.js?v=20270101k';
-import { icon, brandEmblem } from './icons.js?v=20270101k';
-import { renderDiagram } from './diagrams.js?v=20270101k';
+} from '../data/questions.js?v=20270101l';
+import { getQuestionSource } from '../data/references.js?v=20270101l';
+import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101l';
+import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101l';
+import { SITE_CONFIG } from '../data/config.js?v=20270101l';
+import { icon, brandEmblem } from './icons.js?v=20270101l';
+import { renderDiagram } from './diagrams.js?v=20270101l';
 import {
   HINT_COST_1,
   HINT_COST_2,
@@ -27,9 +27,9 @@ import {
   recordQuestionResult,
   getTodayKey,
   resetState,
-} from './storage.js?v=20270101k';
-import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101k';
-import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101k';
+} from './storage.js?v=20270101l';
+import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101l';
+import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101l';
 
 const MODE_LABELS = {
   standard: '通常演習',
@@ -1255,32 +1255,7 @@ function startTimerIfNeeded() {
       if (tick % 5 === 0) persistActiveSession();
       if (session.examRemainingSec <= 0) {
         stopTimer();
-        if (e.key === 'ArrowLeft' && session.index > 0) {
-      e.preventDefault();
-      stopTimer();
-      session.index -= 1;
-      persistActiveSession();
-      renderCurrentQuestion();
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      return;
-    }
-    if (e.key === 'ArrowRight') {
-      if (session.cbtMode && session.index + 1 < session.questions.length) {
-        e.preventDefault();
-        session.index += 1;
-        persistActiveSession();
-        renderCurrentQuestion();
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        return;
-      }
-      if (!session.cbtMode && session.answered) {
-        e.preventDefault();
-        advanceQuestion();
-        return;
-      }
-    }
-
-    if (session.cbtMode) {
+        if (session.cbtMode) {
           submitCbtExam(true);
         } else {
           for (let i = session.index; i < session.questions.length; i += 1) {
@@ -1544,32 +1519,7 @@ function renderCurrentQuestion() {
   choicesGrid.querySelectorAll('[data-choice]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.choice);
-      if (e.key === 'ArrowLeft' && session.index > 0) {
-      e.preventDefault();
-      stopTimer();
-      session.index -= 1;
-      persistActiveSession();
-      renderCurrentQuestion();
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      return;
-    }
-    if (e.key === 'ArrowRight') {
-      if (session.cbtMode && session.index + 1 < session.questions.length) {
-        e.preventDefault();
-        session.index += 1;
-        persistActiveSession();
-        renderCurrentQuestion();
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        return;
-      }
-      if (!session.cbtMode && session.answered) {
-        e.preventDefault();
-        advanceQuestion();
-        return;
-      }
-    }
-
-    if (session.cbtMode) {
+      if (session.cbtMode) {
         if (!session.selections) session.selections = {};
         session.selections[session.index] = idx;
         playTone('click');
