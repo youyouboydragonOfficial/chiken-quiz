@@ -4,8 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js';
-import { ALL_QUESTIONS, getQuestionsByGenre } from '../data/questions.js';
+import { loadAllQuestions } from '../data/questions.js';
 import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js';
+
+const ALL_QUESTIONS = await loadAllQuestions();
+const getQuestionsByGenre = (id) => ALL_QUESTIONS.filter((q) => q.genre === id);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');

@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=20270101c">
+  <link rel="stylesheet" href="./css/styles.css?v=20270101d">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
 </head>
@@ -138,7 +138,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">級位別 模擬検定</h2>
-              <p class="section-subtitle">全48分野から難易度配分して出題。途中保存・本番CBT一括採点・合格通知証PNGに対応。</p>
+              <p class="section-subtitle">全48分野から難易度配分して出題。途中保存・本番CBT一括採点・合格通知証PNGに対応（時間制限のある級は時間切れで自動採点）。</p>
             </div>
             <div class="cbt-style-toggle" id="exam-style-toggle" role="group" aria-label="解答方式">
               <button type="button" class="style-btn is-active" data-exam-style="cbt">本番CBT（一括採点）</button>
@@ -242,7 +242,7 @@
           <div class="quiz-counters">
             <span class="counter-item" id="quiz-progress-text">1 / 10</span>
             <span class="counter-item counter-streak" id="quiz-streak-text" hidden>0連続</span>
-            <span class="counter-item counter-timer" id="quiz-timer" hidden>20s</span>
+            <span class="counter-item counter-timer" id="quiz-timer" hidden aria-label="制限時間カウントダウン">20s</span>
           </div>
         </div>
 
@@ -339,6 +339,9 @@
             </div>
             <div class="feedback-trivia" id="feedback-trivia" hidden>
               <strong>補足:</strong> <span id="feedback-trivia-text"></span>
+            </div>
+            <div class="feedback-source" id="feedback-source" hidden>
+              <strong>参考資料・一次情報:</strong> <a id="feedback-source-link" href="#" target="_blank" rel="noopener noreferrer"></a>
             </div>
             <div class="feedback-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-next-question">次の問題へ</button>
@@ -700,6 +703,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=20270101c"></script>
+  <script type="module" src="./js/app.js?v=20270101d"></script>
 </body>
 </html>

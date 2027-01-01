@@ -1,5 +1,17 @@
 import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js';
-import { ALL_QUESTIONS, QUESTION_MAP, getQuestionsByGenre } from '../data/questions.js';
+import {
+  TOTAL_QUESTIONS,
+  GENRE_COUNTS,
+  GENRE_DIFF_COUNTS,
+  QUESTION_IDS,
+  ID_TO_GENRE,
+  IDS_BY_DIFF,
+  loadGenreQuestions,
+  loadQuestionsByIds,
+  loadQuestionById,
+  getQuestionFromCache,
+} from '../data/questions.js';
+import { getQuestionSource } from '../data/references.js';
 import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js';
 import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js';
 import { SITE_CONFIG } from '../data/config.js';
@@ -53,6 +65,11 @@ let activeArticleId = ENCYCLOPEDIA_ARTICLES[0].id;
 let session = null;
 let timerInterval = null;
 let audioCtx = null;
+let isLoadingQuiz = false;
+
+function makeSessionId() {
+  return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
 let lastResultDataUrl = '';
 let turnstileWidgetId = null;
 let turnstileToken = '';
@@ -241,9 +258,9 @@ function updateHeaderStats() {
   const gCount = document.getElementById('stat-genre-count');
   if (gCount) gCount.textContent = `${GENRES.length}分野`;
   const qCount = document.getElementById('stat-question-count');
-  if (qCount) qCount.textContent = `${ALL_QUESTIONS.length.toLocaleString('ja-JP')}問`;
+  if (qCount) qCount.textContent = `${TOTAL_QUESTIONS.toLocaleString('ja-JP')}問`;
   const leadCount = document.getElementById('hero-lead-count');
-  if (leadCount) leadCount.textContent = `${ALL_QUESTIONS.length.toLocaleString('ja-JP')}問`;
+  if (leadCount) leadCount.textContent = `${TOTAL_QUESTIONS.toLocaleString('ja-JP')}問`;
 }
 
 function stopTimer() {
@@ -305,12 +322,14 @@ function navigate(viewName) {
 }
 
 /* ---------- Home Rendering ---------- */
-function renderHeroDailyQuestion() {
+async function renderHeroDailyQuestion() {
   const container = document.getElementById('hero-daily-card');
   if (!container) return;
   const today = getTodayKey();
   const rand = seededRandom(`hero-${today}`);
-  const rawPicked = ALL_QUESTIONS[Math.floor(rand() * ALL_QUESTIONS.length)];
+  const pickedId = QUESTION_IDS[Math.floor(rand() * QUESTION_IDS.length)];
+  const rawPicked = await loadQuestionById(pickedId).catch(() => null);
+  if (!rawPicked) return;
   const picked = shuffleQuestionChoices(rawPicked, rand);
   const genre = GENRE_MAP[picked.genre];
   const answeredRecord = state.dailyHeroAnswers[today];
@@ -419,26 +438,26 @@ function renderGenreGrid() {
   empty.hidden = true;
 
   grid.innerHTML = filtered.map((g) => {
-    const genreQs = getQuestionsByGenre(g.id);
-    const matchingQs = selectedDifficulty === 'all'
-      ? genreQs
-      : genreQs.filter((item) => String(item.difficulty) === selectedDifficulty);
+    const totalInGenre = GENRE_COUNTS[g.id] || 0;
+    const matchingCount = selectedDifficulty === 'all'
+      ? totalInGenre
+      : (GENRE_DIFF_COUNTS[g.id]?.[selectedDifficulty] || 0);
     const gs = state.genreStats[g.id] || { answered: 0, correct: 0 };
-    const seenInGenre = genreQs.filter((item) => state.seenIds.includes(item.id)).length;
-    const progressPct = genreQs.length > 0 ? Math.round((seenInGenre / genreQs.length) * 100) : 0;
+    const seenInGenre = state.seenIds.filter((id) => ID_TO_GENRE[id] === g.id).length;
+    const progressPct = totalInGenre > 0 ? Math.round((seenInGenre / totalInGenre) * 100) : 0;
     const accText = gs.answered > 0 ? `正答率 ${Math.round((gs.correct / gs.answered) * 100)}%` : '未挑戦';
 
     return `
       <button type="button" class="genre-card" data-start-genre="${g.id}">
         <div class="genre-card-top">
           <div class="genre-icon-box" style="color:${g.accent}">${icon(g.icon)}</div>
-          <span class="genre-count">${matchingQs.length}問対象</span>
+          <span class="genre-count">${matchingCount}問対象</span>
         </div>
         <h3 class="genre-name">${escapeHtml(g.name)}</h3>
         <p class="genre-desc">${escapeHtml(g.description)}</p>
         <div class="genre-progress-wrap">
           <div class="genre-progress-meta">
-            <span>踏破 ${seenInGenre}/${genreQs.length}問</span>
+            <span>踏破 ${seenInGenre}/${totalInGenre}問</span>
             <span>${accText}</span>
           </div>
           <div class="mini-bar"><div class="mini-bar-fill" style="width:${progressPct}%; background:${g.accent}"></div></div>
@@ -477,25 +496,45 @@ function renderHomeArticles() {
 }
 
 /* ---------- Quiz Engine ---------- */
-function buildQuestionPool(genreId, mode) {
+async function buildQuestionPool(genreId, mode) {
   if (mode === 'bookmark') {
-    const list = (state.bookmarks || []).map((id) => QUESTION_MAP[id]).filter(Boolean);
-    const maxB = selectedCount === 'all' ? list.length : Math.min(list.length, Number(selectedCount) || 30);
-    return shuffle(list).slice(0, maxB).map((q) => shuffleQuestionChoices(q));
+    const ids = (state.bookmarks || []).filter((id) => ID_TO_GENRE[id]);
+    const maxB = selectedCount === 'all' ? ids.length : Math.min(ids.length, Number(selectedCount) || 30);
+    const chosenIds = shuffle(ids).slice(0, maxB);
+    const list = await loadQuestionsByIds(chosenIds);
+    return list.map((q) => shuffleQuestionChoices(q));
   }
 
   if (mode === 'weak') {
-    const list = state.wrongIds.map((id) => QUESTION_MAP[id]).filter(Boolean);
-    const maxW = selectedCount === 'all' ? list.length : Math.min(list.length, Number(selectedCount) || 30);
-    return shuffle(list).slice(0, maxW).map((q) => shuffleQuestionChoices(q));
+    const ids = state.wrongIds.filter((id) => ID_TO_GENRE[id]);
+    const maxW = selectedCount === 'all' ? ids.length : Math.min(ids.length, Number(selectedCount) || 30);
+    const chosenIds = shuffle(ids).slice(0, maxW);
+    const list = await loadQuestionsByIds(chosenIds);
+    return list.map((q) => shuffleQuestionChoices(q));
   }
 
   if (mode === 'daily') {
     const rand = seededRandom(`daily-set-${getTodayKey()}`);
-    return shuffle(ALL_QUESTIONS, rand).slice(0, 30).map((q) => shuffleQuestionChoices(q, rand));
+    const chosenIds = shuffle(QUESTION_IDS, rand).slice(0, 30);
+    const list = await loadQuestionsByIds(chosenIds);
+    return list.map((q) => shuffleQuestionChoices(q, rand));
   }
 
-  let pool = genreId === 'mixed' ? [...ALL_QUESTIONS] : getQuestionsByGenre(genreId);
+  if (genreId === 'mixed') {
+    let ids = selectedDifficulty !== 'all'
+      ? [...(IDS_BY_DIFF[Number(selectedDifficulty)] || [])]
+      : [...QUESTION_IDS];
+    if (ids.length === 0) ids = [...QUESTION_IDS];
+    const unseenIds = shuffle(ids.filter((id) => !state.seenIds.includes(id)));
+    const seenIds = shuffle(ids.filter((id) => state.seenIds.includes(id)));
+    const orderedIds = [...unseenIds, ...seenIds];
+    const count = selectedCount === 'all' ? 100 : (Number(selectedCount) || 20);
+    const chosenIds = orderedIds.slice(0, Math.min(orderedIds.length, count));
+    const list = await loadQuestionsByIds(chosenIds);
+    return list.map((q) => shuffleQuestionChoices(q));
+  }
+
+  let pool = await loadGenreQuestions(genreId);
   if (selectedDifficulty !== 'all') {
     const filtered = pool.filter((q) => String(q.difficulty) === selectedDifficulty);
     if (filtered.length > 0) pool = filtered;
@@ -507,9 +546,7 @@ function buildQuestionPool(genreId, mode) {
   const ordered = [...unseen, ...seen];
 
   if (selectedCount === 'all') {
-    // 総合（mixed）の全問は最大100問までに抑えてブラウザ負荷を安定化
-    const cap = genreId === 'mixed' ? 100 : ordered.length;
-    return ordered.slice(0, cap).map((q) => shuffleQuestionChoices(q));
+    return ordered.map((q) => shuffleQuestionChoices(q));
   }
   const count = Number(selectedCount) || 20;
   return ordered.slice(0, Math.min(ordered.length, count)).map((q) => shuffleQuestionChoices(q));
@@ -521,8 +558,18 @@ function getHintCosts(question) {
   return { h1: HINT_COST_1, h2: HINT_COST_2 };
 }
 
-function startQuiz({ genreId, mode }) {
-  const pool = buildQuestionPool(genreId, mode);
+async function startQuiz({ genreId, mode }) {
+  if (isLoadingQuiz) return;
+  isLoadingQuiz = true;
+  let pool;
+  try {
+    pool = await buildQuestionPool(genreId, mode);
+  } catch {
+    isLoadingQuiz = false;
+    showToast('問題データの読み込みに失敗しました。通信状況を確認してください。');
+    return;
+  }
+  isLoadingQuiz = false;
   if (pool.length === 0) {
     if (mode === 'weak') {
       showToast('復習する誤答問題がまだありません。先にクイズへ挑戦しましょう。');
@@ -547,6 +594,7 @@ function startQuiz({ genreId, mode }) {
         : GENRE_MAP[genreId]?.name || 'クイズ';
 
   session = {
+    sessionId: makeSessionId(),
     genreId,
     genreLabel,
     mode,
@@ -573,7 +621,7 @@ function renderExamGrid() {
   grid.innerHTML = EXAM_GRADES.map((g) => {
     const rec = state.passedGrades?.[g.id];
     const passed = Boolean(rec?.passed);
-    const timeText = g.timeLimitSec > 0 ? `目安 ${Math.round(g.timeLimitSec / 60)}分` : '時間制限なし';
+    const timeText = g.timeLimitSec > 0 ? `制限時間 ${Math.round(g.timeLimitSec / 60)}分` : '時間制限なし';
     const statusText = passed
       ? `合格（最高${rec.bestRate}%）`
       : rec?.attempts
@@ -601,36 +649,45 @@ function renderExamGrid() {
   });
 }
 
-function buildExamQuestions(examGrade) {
+async function buildExamQuestions(examGrade) {
   const n = examGrade.questionCount;
   const c1 = Math.round(n * examGrade.diffWeights[1]);
   const c2 = Math.round(n * examGrade.diffWeights[2]);
   const c3 = Math.max(0, n - c1 - c2);
 
-  const pickDiff = (diff, count, usedIds) => {
-    const pool = shuffle(ALL_QUESTIONS.filter((q) => q.difficulty === diff && !usedIds.has(q.id)));
+  const pickDiffIds = (diff, count, usedIds) => {
+    const pool = shuffle((IDS_BY_DIFF[diff] || []).filter((id) => !usedIds.has(id)));
     const selected = pool.slice(0, count);
-    selected.forEach((q) => usedIds.add(q.id));
+    selected.forEach((id) => usedIds.add(id));
     return selected;
   };
 
   const used = new Set();
-  const picked = [
-    ...pickDiff(1, c1, used),
-    ...pickDiff(2, c2, used),
-    ...pickDiff(3, c3, used),
+  const pickedIds = [
+    ...pickDiffIds(1, c1, used),
+    ...pickDiffIds(2, c2, used),
+    ...pickDiffIds(3, c3, used),
   ];
-  if (picked.length < n) {
-    const rest = shuffle(ALL_QUESTIONS.filter((q) => !used.has(q.id))).slice(0, n - picked.length);
-    picked.push(...rest);
+  if (pickedIds.length < n) {
+    const rest = shuffle(QUESTION_IDS.filter((id) => !used.has(id))).slice(0, n - pickedIds.length);
+    pickedIds.push(...rest);
   }
-  return shuffle(picked).map((q) => shuffleQuestionChoices(q));
+  const picked = await loadQuestionsByIds(shuffle(pickedIds));
+  return picked.map((q) => shuffleQuestionChoices(q));
 }
 
 function persistActiveSession() {
   if (!session || session.mode === 'single') return;
+  const existing = state.inProgressSession;
+  const isFormal = session.mode === 'exam' || session.mode === 'cert';
+  const existingIsFormal = Boolean(existing && (existing.mode === 'exam' || existing.mode === 'cert'));
+  // 模擬検定・専門認定の中断データがある間は、通常練習で上書き消去しない
+  if (!isFormal && existingIsFormal && existing.sessionId !== session.sessionId) {
+    return;
+  }
   try {
     state.inProgressSession = {
+      sessionId: session.sessionId || (session.sessionId = makeSessionId()),
       genreId: session.genreId,
       genreLabel: session.genreLabel,
       mode: session.mode,
@@ -698,12 +755,17 @@ function resumeSavedSession() {
   }
   session = {
     ...saved,
+    sessionId: saved.sessionId || makeSessionId(),
     index: Math.min(resumeIdx, saved.questions.length - 1),
     exam: saved.examId ? EXAM_GRADE_MAP[saved.examId] : null,
     answered: false,
     unlockedHints: { 1: false, 2: false, ad: false },
     prevAchievements: new Set(state.unlockedAchievements),
   };
+  if (!saved.sessionId) {
+    state.inProgressSession.sessionId = session.sessionId;
+    saveState(state);
+  }
   if (!session.cbtMode && Array.isArray(session.records) && session.records.length >= session.questions.length) {
     finishSession();
     showToast('解答済みの受験データを集計しました。');
@@ -718,7 +780,7 @@ function renderSpecialtyControls() {
   const sel = document.getElementById('specialty-select');
   if (sel && sel.options.length === 0) {
     sel.innerHTML = GENRES.map((g) => {
-      const cnt = getQuestionsByGenre(g.id).length;
+      const cnt = GENRE_COUNTS[g.id] || 0;
       return `<option value="${g.id}">${escapeHtml(g.name)}（${cnt}問プール）</option>`;
     }).join('');
   }
@@ -739,10 +801,19 @@ function renderSpecialtyControls() {
   });
 }
 
-function startSpecialtyCert(genreId) {
+async function startSpecialtyCert(genreId) {
   const g = GENRE_MAP[genreId];
-  if (!g) return;
-  const fullPool = getQuestionsByGenre(genreId);
+  if (!g || isLoadingQuiz) return;
+  isLoadingQuiz = true;
+  let fullPool;
+  try {
+    fullPool = await loadGenreQuestions(genreId);
+  } catch {
+    isLoadingQuiz = false;
+    showToast('問題データの読み込みに失敗しました。通信状況を確認してください。');
+    return;
+  }
+  isLoadingQuiz = false;
   const certCount = fullPool.length >= 40 ? 25 : Math.min(20, fullPool.length);
 
   // 直近の認定試験で出題したIDを避けて優先的に新鮮なセットを選ぶ（毎回違う内容＆順番）
@@ -757,6 +828,7 @@ function startSpecialtyCert(genreId) {
 
   const isCbt = selectedExamStyle === 'cbt';
   session = {
+    sessionId: makeSessionId(),
     genreId: `cert:${genreId}`,
     genreLabel: `${g.name} 専門認定`,
     mode: 'cert',
@@ -785,8 +857,18 @@ function startSpecialtyCert(genreId) {
   renderCurrentQuestion();
 }
 
-function startSingleQuestionChallenge(questionId) {
-  const raw = QUESTION_MAP[questionId];
+async function startSingleQuestionChallenge(questionId) {
+  if (isLoadingQuiz) return;
+  isLoadingQuiz = true;
+  let raw;
+  try {
+    raw = await loadQuestionById(questionId);
+  } catch {
+    isLoadingQuiz = false;
+    showToast('問題データの読み込みに失敗しました。');
+    return;
+  }
+  isLoadingQuiz = false;
   if (!raw) {
     showToast(`指定された問題ID（${questionId}）が見つかりませんでした。`);
     return;
@@ -794,6 +876,7 @@ function startSingleQuestionChallenge(questionId) {
   const g = GENRE_MAP[raw.genre];
   const q = shuffleQuestionChoices(raw);
   session = {
+    sessionId: makeSessionId(),
     genreId: raw.genre,
     genreLabel: `${g ? g.name : '知識'} 1問チャレンジ`,
     mode: 'single',
@@ -816,12 +899,22 @@ function startSingleQuestionChallenge(questionId) {
   renderCurrentQuestion();
 }
 
-function startExamGrade(gradeId) {
+async function startExamGrade(gradeId) {
   const exam = EXAM_GRADE_MAP[gradeId];
-  if (!exam) return;
-  const pool = buildExamQuestions(exam);
+  if (!exam || isLoadingQuiz) return;
+  isLoadingQuiz = true;
+  let pool;
+  try {
+    pool = await buildExamQuestions(exam);
+  } catch {
+    isLoadingQuiz = false;
+    showToast('問題データの読み込みに失敗しました。通信状況を確認してください。');
+    return;
+  }
+  isLoadingQuiz = false;
   const isCbt = selectedExamStyle === 'cbt';
   session = {
+    sessionId: makeSessionId(),
     genreId: `exam:${exam.id}`,
     genreLabel: `${exam.name}（${exam.subtitle}）`,
     mode: 'exam',
@@ -865,13 +958,13 @@ function startTimerIfNeeded() {
 
   if ((session.mode === 'exam' || session.mode === 'cert') && session.examRemainingSec > 0) {
     timerEl.hidden = false;
-    timerEl.textContent = formatClock(session.examRemainingSec);
+    timerEl.textContent = `残り ${formatClock(session.examRemainingSec)}`;
     timerEl.classList.toggle('is-low', session.examRemainingSec <= 30);
     let tick = 0;
     timerInterval = setInterval(() => {
       session.examRemainingSec -= 1;
       tick += 1;
-      timerEl.textContent = formatClock(session.examRemainingSec);
+      timerEl.textContent = `残り ${formatClock(session.examRemainingSec)}`;
       timerEl.classList.toggle('is-low', session.examRemainingSec <= 30);
       if (tick % 5 === 0) persistActiveSession();
       if (session.examRemainingSec <= 0) {
@@ -882,6 +975,7 @@ function startTimerIfNeeded() {
           for (let i = session.index; i < session.questions.length; i += 1) {
             if (i === session.index && session.answered) continue;
             const q = session.questions[i];
+            if (session.records.some((r) => r.question.id === q.id)) continue;
             recordQuestionResult(state, q, false);
             session.records.push({ question: q, selectedIdx: -1, isCorrect: false, isTimeout: true, gained: 0 });
           }
@@ -898,12 +992,12 @@ function startTimerIfNeeded() {
   }
   let remaining = 20;
   timerEl.hidden = false;
-  timerEl.textContent = `${remaining}s`;
+  timerEl.textContent = `残り ${remaining}s`;
   timerEl.classList.remove('is-low');
 
   timerInterval = setInterval(() => {
     remaining -= 1;
-    timerEl.textContent = `${remaining}s`;
+    timerEl.textContent = `残り ${remaining}s`;
     timerEl.classList.toggle('is-low', remaining <= 5);
     if (remaining <= 0) {
       stopTimer();
@@ -1160,6 +1254,8 @@ function renderCurrentQuestion() {
   document.getElementById('hint-panel').hidden = false;
 
   document.getElementById('feedback-panel').hidden = true;
+  const sourceWrapReset = document.getElementById('feedback-source');
+  if (sourceWrapReset) sourceWrapReset.hidden = true;
 
   startTimerIfNeeded();
 }
@@ -1258,13 +1354,15 @@ function handleAnswer(selectedIdx, elapsedSec) {
     playTone('wrong');
   }
 
-  session.records.push({
-    question: q,
-    selectedIdx,
-    isCorrect,
-    isTimeout,
-    gained,
-  });
+  if (!session.records.some((r) => r.question.id === q.id)) {
+    session.records.push({
+      question: q,
+      selectedIdx,
+      isCorrect,
+      isTimeout,
+      gained,
+    });
+  }
 
   checkNewAchievements();
   saveState(state);
@@ -1305,6 +1403,17 @@ function handleAnswer(selectedIdx, elapsedSec) {
     triviaWrap.hidden = true;
   }
 
+  const sourceWrap = document.getElementById('feedback-source');
+  const sourceLink = document.getElementById('feedback-source-link');
+  const src = getQuestionSource(q);
+  if (sourceWrap && sourceLink && src) {
+    sourceLink.textContent = src.label;
+    sourceLink.href = src.url;
+    sourceWrap.hidden = false;
+  } else if (sourceWrap) {
+    sourceWrap.hidden = true;
+  }
+
   const nextBtn = document.getElementById('btn-next-question');
   nextBtn.textContent = session.index + 1 >= session.questions.length ? '結果レポートを見る' : '次の問題へ';
 
@@ -1339,9 +1448,14 @@ function checkNewAchievements() {
 
 function finishSession() {
   stopTimer();
-  const savedCode = state.inProgressSession?.receiptCode;
-  if (session.mode === 'exam' || session.mode === 'cert' || (savedCode && savedCode === session.receiptCode)) {
-    clearSavedSession();
+  const saved = state.inProgressSession;
+  if (saved) {
+    const sameSession = Boolean(saved.sessionId && session.sessionId && saved.sessionId === session.sessionId);
+    const sameLegacyReceipt = Boolean(!saved.sessionId && saved.receiptCode && saved.receiptCode === session.receiptCode);
+    const sameLegacyQuiz = Boolean(!saved.sessionId && !saved.receiptCode && saved.mode === session.mode && saved.genreId === session.genreId);
+    if (sameSession || sameLegacyReceipt || sameLegacyQuiz) {
+      clearSavedSession();
+    }
   }
   const total = session.questions.length;
   const correct = session.correctCount;
@@ -1541,14 +1655,19 @@ function finishSession() {
         <p><strong>正答:</strong> ${escapeHtml(KEY_LABELS[r.question.answer])}. ${formatRichText(r.question.choices[r.question.answer])}</p>
         <p><strong>あなたの回答:</strong> ${r.isTimeout ? '未解答 / 時間切れ' : `${escapeHtml(KEY_LABELS[r.selectedIdx])}. ${formatRichText(r.question.choices[r.selectedIdx])}`}</p>
         <p><strong>解説:</strong> ${formatRichText(r.question.explanation)}</p>
+        ${(() => {
+          const src = getQuestionSource(r.question);
+          return src ? `<p><strong>参考資料:</strong> <a class="review-source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.label)}</a></p>` : '';
+        })()}
         <p><button type="button" class="btn btn-outline-sm" data-review-report="${escapeHtml(r.question.id)}">この問題の誤りを報告</button></p>
       </div>
     </details>
   `).join('');
   reviewList.querySelectorAll('[data-review-report]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const q = QUESTION_MAP[btn.dataset.reviewReport];
-      const g = q ? GENRE_MAP[q.genre] : null;
+      const q = getQuestionFromCache(btn.dataset.reviewReport);
+      const gId = q ? q.genre : ID_TO_GENRE[btn.dataset.reviewReport];
+      const g = gId ? GENRE_MAP[gId] : null;
       navigate('contact');
       document.getElementById('contact-category').value = '問題の誤り・解説の指摘';
       document.getElementById('contact-message').value = `【問題ID: ${btn.dataset.reviewReport} / 分野: ${g ? g.name : ''}】\n該当箇所・修正内容：\n`;
@@ -1812,9 +1931,9 @@ function renderRecords() {
   `;
 
   document.getElementById('mastery-list').innerHTML = GENRES.map((g) => {
-    const totalQ = getQuestionsByGenre(g.id).length;
+    const totalQ = GENRE_COUNTS[g.id] || 0;
     const gs = state.genreStats[g.id] || { answered: 0, correct: 0 };
-    const seen = getQuestionsByGenre(g.id).filter((q) => state.seenIds.includes(q.id)).length;
+    const seen = state.seenIds.filter((id) => ID_TO_GENRE[id] === g.id).length;
     const pct = totalQ > 0 ? Math.round((seen / totalQ) * 100) : 0;
     const gAcc = gs.answered > 0 ? `${Math.round((gs.correct / gs.answered) * 100)}%` : '—';
     return `

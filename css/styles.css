@@ -1718,7 +1718,30 @@ a {
   background: var(--accent-primary-soft);
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
+}
+
+.feedback-source {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-line);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+
+.feedback-source a,
+.review-source-link {
+  color: var(--accent-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.feedback-source a:hover,
+.review-source-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .feedback-actions {

@@ -1,58 +1,86 @@
-import { QUESTIONS_TECH } from './questions-tech.js';
-import { QUESTIONS_EXP_TECH } from './questions-exp-tech.js';
-import { QUESTIONS_SCIENCE } from './questions-science.js';
-import { QUESTIONS_EXP_SCIENCE } from './questions-exp-science.js';
-import { QUESTIONS_HUMANITIES } from './questions-humanities.js';
-import { QUESTIONS_EXP_HUMANITIES } from './questions-exp-humanities.js';
-import { QUESTIONS_LIFE } from './questions-life.js';
-import { QUESTIONS_EXP_LIFE } from './questions-exp-life.js';
-import { QUESTIONS_G36_A } from './questions-g36-a.js';
-import { QUESTIONS_G36_B } from './questions-g36-b.js';
-import { QUESTIONS_G36_C } from './questions-g36-c.js';
-import { QUESTIONS_G36_D } from './questions-g36-d.js';
-import { QUESTIONS_G48_A } from './questions-g48-a.js';
-import { QUESTIONS_G48_B } from './questions-g48-b.js';
-import { QUESTIONS_G48_C } from './questions-g48-c.js';
-import { QUESTIONS_VISUAL } from './questions-visual.js';
-import { QUESTIONS_DEEP_TECH } from './questions-deep-tech.js';
-import { QUESTIONS_DEEP_FLAGSHIP } from './questions-deep-flagship.js';
-import { QUESTIONS_DEEP_SCIENCE } from './questions-deep-science.js';
-import { QUESTIONS_DEEP_HUM } from './questions-deep-hum.js';
-import { QUESTIONS_DEEP_CULTURE } from './questions-deep-culture.js';
-import { QUESTIONS_DEEP_LIFE } from './questions-deep-life.js';
+// 軽量オンデマンド読み込みハブ（初回表示では data/question-meta.js のみ読込み、
+// 選択されたジャンル・出題IDのチャンクだけを dynamic import() でキャッシュ付き取得する）
+import {
+  TOTAL_QUESTIONS,
+  GENRE_COUNTS,
+  GENRE_DIFF_COUNTS,
+  DIFF_TOTALS,
+  QUESTION_IDS,
+  ID_TO_GENRE,
+  IDS_BY_DIFF,
+} from './question-meta.js';
 
-export const ALL_QUESTIONS = [
-  ...QUESTIONS_TECH,
-  ...QUESTIONS_EXP_TECH,
-  ...QUESTIONS_SCIENCE,
-  ...QUESTIONS_EXP_SCIENCE,
-  ...QUESTIONS_HUMANITIES,
-  ...QUESTIONS_EXP_HUMANITIES,
-  ...QUESTIONS_LIFE,
-  ...QUESTIONS_EXP_LIFE,
-  ...QUESTIONS_G36_A,
-  ...QUESTIONS_G36_B,
-  ...QUESTIONS_G36_C,
-  ...QUESTIONS_G36_D,
-  ...QUESTIONS_G48_A,
-  ...QUESTIONS_G48_B,
-  ...QUESTIONS_G48_C,
-  ...QUESTIONS_VISUAL,
-  ...QUESTIONS_DEEP_TECH,
-  ...QUESTIONS_DEEP_FLAGSHIP,
-  ...QUESTIONS_DEEP_SCIENCE,
-  ...QUESTIONS_DEEP_HUM,
-  ...QUESTIONS_DEEP_CULTURE,
-  ...QUESTIONS_DEEP_LIFE,
-];
+export {
+  TOTAL_QUESTIONS,
+  GENRE_COUNTS,
+  GENRE_DIFF_COUNTS,
+  DIFF_TOTALS,
+  QUESTION_IDS,
+  ID_TO_GENRE,
+  IDS_BY_DIFF,
+};
 
-export const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, q]));
+const genreCache = new Map();
+const inflight = new Map();
+const questionCache = new Map();
 
-export function getQuestionsByGenre(genreId) {
-  return ALL_QUESTIONS.filter((q) => q.genre === genreId);
+export async function loadGenreQuestions(genreId) {
+  if (!genreId || !GENRE_COUNTS[genreId]) return [];
+  if (genreCache.has(genreId)) return genreCache.get(genreId);
+  if (inflight.has(genreId)) return inflight.get(genreId);
+
+  const p = import(`./by-genre/${genreId}.js`)
+    .then((mod) => {
+      const list = Array.isArray(mod.QUESTIONS) ? mod.QUESTIONS : [];
+      genreCache.set(genreId, list);
+      for (const q of list) {
+        questionCache.set(q.id, q);
+      }
+      inflight.delete(genreId);
+      return list;
+    })
+    .catch((err) => {
+      inflight.delete(genreId);
+      throw err;
+    });
+
+  inflight.set(genreId, p);
+  return p;
 }
 
-export function getQuestionsByField(fieldId, genreMap) {
-  if (fieldId === 'all') return ALL_QUESTIONS;
-  return ALL_QUESTIONS.filter((q) => genreMap[q.genre]?.field === fieldId);
+export async function loadGenresQuestions(genreIds) {
+  const unique = [...new Set(genreIds.filter((id) => id && GENRE_COUNTS[id]))];
+  const lists = await Promise.all(unique.map((id) => loadGenreQuestions(id)));
+  return lists.flat();
+}
+
+export async function loadQuestionsByIds(ids) {
+  const neededGenres = [...new Set(ids.map((id) => ID_TO_GENRE[id]).filter(Boolean))];
+  await loadGenresQuestions(neededGenres);
+  return ids.map((id) => questionCache.get(id)).filter(Boolean);
+}
+
+export async function loadQuestionById(id) {
+  if (!id) return null;
+  if (questionCache.has(id)) return questionCache.get(id);
+  const genreId = ID_TO_GENRE[id];
+  if (!genreId) return null;
+  await loadGenreQuestions(genreId);
+  return questionCache.get(id) || null;
+}
+
+export async function loadAllQuestions() {
+  return loadGenresQuestions(Object.keys(GENRE_COUNTS));
+}
+
+export function getQuestionFromCache(id) {
+  return questionCache.get(id) || null;
+}
+
+export function getGenreCount(genreId) {
+  return GENRE_COUNTS[genreId] || 0;
+}
+
+export function getGenreDiffCount(genreId, diff) {
+  return GENRE_DIFF_COUNTS[genreId]?.[diff] || 0;
 }
