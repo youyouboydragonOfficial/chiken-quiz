@@ -6,14 +6,15 @@ import {
   QUESTION_IDS,
   ID_TO_GENRE,
   IDS_BY_DIFF,
+  ULTRA_IDS,
   loadGenreQuestions,
   loadQuestionsByIds,
   loadQuestionById,
   getQuestionFromCache,
-} from '../data/questions.js?v=20270101f';
-import { getQuestionSource } from '../data/references.js?v=20270101f';
+} from '../data/questions.js?v=20270101g';
+import { getQuestionSource } from '../data/references.js?v=20270101g';
 import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js';
-import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101f';
+import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101g';
 import { SITE_CONFIG } from '../data/config.js';
 import { icon, brandEmblem } from './icons.js';
 import { renderDiagram } from './diagrams.js';
@@ -26,9 +27,9 @@ import {
   recordQuestionResult,
   getTodayKey,
   resetState,
-} from './storage.js?v=20270101f';
+} from './storage.js?v=20270101g';
 import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js';
-import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101f';
+import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101g';
 
 const MODE_LABELS = {
   standard: '通常演習',
@@ -40,6 +41,7 @@ const MODE_LABELS = {
   exam: '模擬検定',
   cert: '専門認定試験',
   custom: '自作検定',
+  ultra: '極問チャレンジ',
   single: '1問チャレンジ',
 };
 
@@ -680,8 +682,8 @@ async function buildExamQuestions(examGrade) {
 function persistActiveSession() {
   if (!session || session.mode === 'single') return;
   const existing = state.inProgressSession;
-  const isFormal = session.mode === 'exam' || session.mode === 'cert' || session.mode === 'custom';
-  const existingIsFormal = Boolean(existing && (existing.mode === 'exam' || existing.mode === 'cert' || existing.mode === 'custom'));
+  const isFormal = session.mode === 'exam' || session.mode === 'cert' || session.mode === 'custom' || session.mode === 'ultra';
+  const existingIsFormal = Boolean(existing && (existing.mode === 'exam' || existing.mode === 'cert' || existing.mode === 'custom' || existing.mode === 'ultra'));
   // 模擬検定・専門認定の中断データがある間は、通常練習で上書き消去しない
   if (!isFormal && existingIsFormal && existing.sessionId !== session.sessionId) {
     return;
@@ -699,6 +701,7 @@ function persistActiveSession() {
       certBonusKp: session.certBonusKp || 120,
       customPassRate: session.customPassRate || 75,
       customConfig: session.customConfig || null,
+      ultraCount: session.ultraCount || 20,
       cbtElapsedSec: session.cbtElapsedSec || 0,
       receiptCode: session.receiptCode || '',
       examRemainingSec: session.examRemainingSec || 0,
@@ -902,6 +905,54 @@ async function startCustomExam(config) {
   renderCurrentQuestion();
 }
 
+async function startUltraChallenge(count = 20) {
+  if (isLoadingQuiz) return;
+  const n = Math.min(ULTRA_IDS.length, Math.max(1, Number(count) || 20));
+  const unseen = shuffle(ULTRA_IDS.filter((id) => !state.seenIds.includes(id)));
+  const seen = shuffle(ULTRA_IDS.filter((id) => state.seenIds.includes(id)));
+  const chosenIds = [...unseen, ...seen].slice(0, n);
+  isLoadingQuiz = true;
+  let picked;
+  try {
+    const loaded = await loadQuestionsByIds(chosenIds);
+    picked = shuffle(loaded).map((q) => shuffleQuestionChoices(q));
+  } catch {
+    isLoadingQuiz = false;
+    showToast('極問データの読み込みに失敗しました。通信状況を確認してください。');
+    return;
+  }
+  isLoadingQuiz = false;
+  const isCbt = selectedExamStyle === 'cbt';
+  session = {
+    sessionId: makeSessionId(),
+    genreId: `ultra:${n}`,
+    genreLabel: `極問チャレンジ（激ムズ${picked.length}問）`,
+    mode: 'ultra',
+    cbtMode: isCbt,
+    ultraCount: n,
+    cbtElapsedSec: 0,
+    sessionStartMs: Date.now(),
+    receiptCode: generateReceiptCode(),
+    examRemainingSec: isCbt ? picked.length * 45 : 0,
+    questions: picked,
+    index: 0,
+    selections: {},
+    reviewFlags: {},
+    correctCount: 0,
+    earnedKp: 0,
+    spentKp: 0,
+    streak: 0,
+    bestStreak: 0,
+    answered: false,
+    unlockedHints: { 1: false, 2: false, ad: false },
+    records: [],
+    prevAchievements: new Set(state.unlockedAchievements),
+  };
+  persistActiveSession();
+  navigate('quiz');
+  renderCurrentQuestion();
+}
+
 function renderSpecialtyControls() {
   const sel = document.getElementById('specialty-select');
   if (sel && sel.options.length === 0) {
@@ -1086,7 +1137,7 @@ function startTimerIfNeeded() {
     return;
   }
 
-  if ((session.mode === 'exam' || session.mode === 'cert' || session.mode === 'custom') && session.examRemainingSec > 0) {
+  if ((session.mode === 'exam' || session.mode === 'cert' || session.mode === 'custom' || session.mode === 'ultra') && session.examRemainingSec > 0) {
     timerEl.hidden = false;
     timerEl.textContent = `残り ${formatClock(session.examRemainingSec)}`;
     timerEl.classList.toggle('is-low', session.examRemainingSec <= 30);
@@ -1210,9 +1261,9 @@ function submitCbtExam(isTimeout = false) {
       session.correctCount += 1;
       session.streak += 1;
       if (session.streak > session.bestStreak) session.bestStreak = session.streak;
-      const baseKp = q.difficulty === 1 ? 15 : q.difficulty === 2 ? 25 : 35;
+      const baseKp = q.ultra ? 50 : (q.difficulty === 1 ? 15 : q.difficulty === 2 ? 25 : 35);
       gained = baseKp;
-      addKp(state, gained, `CBT正解（${q.id}）`);
+      addKp(state, gained, q.ultra ? `極問CBT正解（${q.id}）` : `CBT正解（${q.id}）`);
       session.earnedKp += gained;
     } else {
       session.streak = 0;
@@ -1299,7 +1350,9 @@ function renderCurrentQuestion() {
   document.getElementById('quiz-progress-fill').style.width = '100%';
 
   document.getElementById('q-difficulty').textContent = DIFF_LABELS[q.difficulty] || '標準';
-  document.getElementById('q-type').textContent = q.type || '知識';
+  const qTypeEl = document.getElementById('q-type');
+  qTypeEl.textContent = q.type || '知識';
+  qTypeEl.classList.toggle('is-ultra', Boolean(q.ultra));
   document.getElementById('q-id').textContent = `ID: ${q.id}`;
   document.getElementById('q-text').innerHTML = formatRichText(q.question);
 
@@ -1479,11 +1532,11 @@ function handleAnswer(selectedIdx, elapsedSec) {
     session.streak += 1;
     if (session.streak > session.bestStreak) session.bestStreak = session.streak;
 
-    const baseKp = q.difficulty === 1 ? 15 : q.difficulty === 2 ? 25 : 35;
+    const baseKp = q.ultra ? 50 : (q.difficulty === 1 ? 15 : q.difficulty === 2 ? 25 : 35);
     const streakBonus = session.streak >= 3 ? Math.min(20, (session.streak - 2) * 5) : 0;
     const speedBonus = session.mode === 'speed' && elapsedSec > 0 && elapsedSec <= 8 ? 10 : 0;
     gained = baseKp + streakBonus + speedBonus;
-    addKp(state, gained, `正解ボーナス（${q.id}）`);
+    addKp(state, gained, q.ultra ? `極問正解ボーナス（${q.id}）` : `正解ボーナス（${q.id}）`);
     session.earnedKp += gained;
 
     const parts = [`基本+${baseKp}`];
@@ -2438,6 +2491,12 @@ function bindEvents() {
   document.getElementById('btn-scroll-exams')?.addEventListener('click', () => {
     document.getElementById('exams-section')?.scrollIntoView({ behavior: 'smooth' });
   });
+  document.getElementById('btn-hero-ultra')?.addEventListener('click', () => {
+    startUltraChallenge(10);
+  });
+  document.querySelectorAll('[data-start-ultra]').forEach((btn) => {
+    btn.addEventListener('click', () => startUltraChallenge(Number(btn.dataset.startUltra) || 20));
+  });
 
   // Modes
   document.querySelectorAll('#mode-grid .pill-btn').forEach((btn) => {
@@ -2605,6 +2664,8 @@ function bindEvents() {
     if (!session) return navigate('home');
     if (session.mode === 'cert' && session.certGenreId) {
       startSpecialtyCert(session.certGenreId);
+    } else if (session.mode === 'ultra') {
+      startUltraChallenge(session.ultraCount || 20);
     } else if (session.mode === 'custom' && session.customConfig) {
       startCustomExam(session.customConfig);
     } else if (session.mode === 'exam' && session.exam) {
@@ -2851,8 +2912,11 @@ function init() {
   const qParam = params.get('q');
   const gParam = params.get('genre');
   const cParam = params.get('cert');
+  const mParam = params.get('mode');
   if (qParam) {
     startSingleQuestionChallenge(qParam);
+  } else if (mParam === 'ultra') {
+    startUltraChallenge(20);
   } else if (cParam && GENRE_MAP[cParam]) {
     startSpecialtyCert(cParam);
   } else if (gParam && GENRE_MAP[gParam]) {

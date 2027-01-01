@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=20270101f">
+  <link rel="stylesheet" href="./css/styles.css?v=20270101g">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
 </head>
@@ -30,8 +30,8 @@
 
   <div class="utility-bar">
     <div class="utility-inner">
-      <span>総合知識能力評価・オンライン学習アーカイブ（独立運営・無料公開）</span>
-      <span class="utility-meta">全48分野 / 2,030問 / 図鑑12記事</span>
+      <span>総合知識能力評価・本格クイズ検定（独立運営・無料公開）</span>
+      <span class="utility-meta">全48分野 / 2,090問 / 極問60問</span>
     </div>
   </div>
 
@@ -98,13 +98,14 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <h1 class="hero-title">確かな知識を、測り、極める。</h1>
-            <p class="hero-lead">IT・科学・歴史・社会・文化・生活まで全48分野・<strong id="hero-lead-count">2,030問</strong>を体系収録。独自の<strong>知験5級〜1級・特級</strong>の模擬検定や自作検定で到達度を測れます。</p>
+            <p class="hero-lead">IT・科学・医療・法・歴史・心理まで全48分野・<strong id="hero-lead-count">2,090問</strong>を収録。<strong>知験5級〜1級・特級</strong>に加え、計算・診断・反直感の罠だらけの<strong>激ムズ「極問60問」</strong>に挑めます。</p>
             <div class="hero-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btn-scroll-exams">
                 <span id="hero-play-icon" aria-hidden="true"></span>
                 <span>級別 模擬検定を受ける</span>
               </button>
-              <button type="button" class="btn btn-secondary btn-lg" id="btn-start-mixed">総合20問に挑戦</button>
+              <button type="button" class="btn btn-ultra btn-lg" id="btn-hero-ultra">激ムズ「極問」に挑戦</button>
+              <button type="button" class="btn btn-secondary btn-lg" id="btn-start-mixed">総合20問</button>
             </div>
             <dl class="hero-summary" aria-label="現在の記録">
               <div>
@@ -117,7 +118,7 @@
               </div>
               <div>
                 <dt>収録規模</dt>
-                <dd id="stat-question-count">2,030問</dd>
+                <dd id="stat-question-count">2,090問</dd>
               </div>
               <div>
                 <dt>累計正答率</dt>
@@ -147,6 +148,21 @@
           </div>
           <div class="exam-grid" id="exam-grid"></div>
 
+          <div class="ultra-challenge-box" id="ultra-challenge-box">
+            <div class="ultra-challenge-head">
+              <div>
+                <span class="ultra-badge">極問・高難度厳選</span>
+                <h3>激ムズ「極問チャレンジ」（全60問・1問正解 +50 KP）</h3>
+                <p>単なる暗記ではなく、LLMのKVキャッシュ計算・JS非同期/浮動小数点の罠・SQL3値論理・ベイズ＆火曜男パラドックス・赤道原子時計・太陽落下Δv・100℃のpH・憲法判例・認知的不協和など、<strong>知っていても9割が引っかかるオリジナル問題</strong>だけを厳選しました。</p>
+              </div>
+              <div class="ultra-challenge-actions">
+                <button type="button" class="btn btn-ultra" data-start-ultra="10">激ムズ10問</button>
+                <button type="button" class="btn btn-secondary" data-start-ultra="20">極問20問</button>
+                <button type="button" class="btn btn-secondary" data-start-ultra="60">全60問制覇</button>
+              </div>
+            </div>
+          </div>
+
           <div class="specialty-cert-box">
             <div class="specialty-cert-head">
               <div>
@@ -167,7 +183,7 @@
                 <h3>自作検定モード（カスタム模擬試験）</h3>
                 <p>分野・難易度・問題数・制限時間・合格基準を自由に組み合わせて自分だけの模擬試験を作成できます（上の「本番CBT / 逐次解説」切替に連動）。</p>
               </div>
-              <span class="custom-pool-badge" id="custom-pool-info">対象プール: 2,030問</span>
+              <span class="custom-pool-badge" id="custom-pool-info">対象プール: 2,090問</span>
             </div>
 
             <div class="custom-presets" id="custom-presets" role="group" aria-label="分野プリセット">
@@ -751,7 +767,7 @@
           <span class="footer-emblem" id="footer-emblem" aria-hidden="true"></span>
           <span>知験 CHIKEN</span>
         </div>
-        <p class="footer-copy">総合知識能力評価・オンライン学習アーカイブ（全48分野・2,030問・解説図鑑12記事）。当サイトは独立運営の学習企画であり、公的機関・既存の各種検定団体とは無関係です。</p>
+        <p class="footer-copy">総合知識能力評価・本格クイズ検定（全48分野・2,090問・極問60問・解説図鑑12記事）。当サイトは独立運営の学習企画であり、公的機関・既存の各種検定団体とは無関係です。</p>
       </div>
 
       <div class="footer-links">
@@ -804,6 +820,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=20270101f"></script>
+  <script type="module" src="./js/app.js?v=20270101g"></script>
 </body>
 </html>
