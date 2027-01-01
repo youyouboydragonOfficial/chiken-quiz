@@ -10,10 +10,10 @@ import {
   loadQuestionsByIds,
   loadQuestionById,
   getQuestionFromCache,
-} from '../data/questions.js';
-import { getQuestionSource } from '../data/references.js';
+} from '../data/questions.js?v=20270101f';
+import { getQuestionSource } from '../data/references.js?v=20270101f';
 import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js';
-import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js';
+import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101f';
 import { SITE_CONFIG } from '../data/config.js';
 import { icon, brandEmblem } from './icons.js';
 import { renderDiagram } from './diagrams.js';
@@ -26,9 +26,9 @@ import {
   recordQuestionResult,
   getTodayKey,
   resetState,
-} from './storage.js';
+} from './storage.js?v=20270101f';
 import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js';
-import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js';
+import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101f';
 
 const MODE_LABELS = {
   standard: '通常演習',
