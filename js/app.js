@@ -1,4 +1,4 @@
-import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js';
+import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101j';
 import {
   TOTAL_QUESTIONS,
   GENRE_COUNTS,
@@ -11,13 +11,13 @@ import {
   loadQuestionsByIds,
   loadQuestionById,
   getQuestionFromCache,
-} from '../data/questions.js?v=20270101g';
-import { getQuestionSource } from '../data/references.js?v=20270101g';
-import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js';
-import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101g';
-import { SITE_CONFIG } from '../data/config.js';
-import { icon, brandEmblem } from './icons.js';
-import { renderDiagram } from './diagrams.js';
+} from '../data/questions.js?v=20270101j';
+import { getQuestionSource } from '../data/references.js?v=20270101j';
+import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101j';
+import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101j';
+import { SITE_CONFIG } from '../data/config.js?v=20270101j';
+import { icon, brandEmblem } from './icons.js?v=20270101j';
+import { renderDiagram } from './diagrams.js?v=20270101j';
 import {
   HINT_COST_1,
   HINT_COST_2,
@@ -27,9 +27,9 @@ import {
   recordQuestionResult,
   getTodayKey,
   resetState,
-} from './storage.js?v=20270101g';
-import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js';
-import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101g';
+} from './storage.js?v=20270101j';
+import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101j';
+import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101j';
 
 const MODE_LABELS = {
   standard: '通常演習',
@@ -264,6 +264,27 @@ function updateHeaderStats() {
   if (qCount) qCount.textContent = `${TOTAL_QUESTIONS.toLocaleString('ja-JP')}問`;
   const leadCount = document.getElementById('hero-lead-count');
   if (leadCount) leadCount.textContent = `${TOTAL_QUESTIONS.toLocaleString('ja-JP')}問`;
+  renderUltraBoxProgress();
+}
+
+function renderUltraBoxProgress() {
+  const total = ULTRA_IDS.length;
+  if (!total) return;
+  const seenSet = new Set(state.seenIds || []);
+  const seenCount = ULTRA_IDS.filter((id) => seenSet.has(id)).length;
+  const unseenCount = Math.max(0, total - seenCount);
+  const recentSet = new Set((state.recentUltraIds || []).filter((id) => ULTRA_IDS.includes(id)));
+  const cycleRemaining = Math.max(0, total - recentSet.size);
+  const pct = Math.round((seenCount / total) * 100);
+
+  const textEl = document.getElementById('ultra-progress-text');
+  if (textEl) textEl.textContent = `踏破 ${seenCount} / ${total}問（未出題 ${unseenCount}問）`;
+  const cycleEl = document.getElementById('ultra-cycle-text');
+  if (cycleEl) {
+    cycleEl.textContent = cycleRemaining === 0 ? '全問1周完了・次回シャッフル再開' : `この周の残り ${cycleRemaining}問`;
+  }
+  const fillEl = document.getElementById('ultra-progress-fill');
+  if (fillEl) fillEl.style.width = `${pct}%`;
 }
 
 function stopTimer() {
@@ -907,14 +928,42 @@ async function startCustomExam(config) {
 
 async function startUltraChallenge(count = 20) {
   if (isLoadingQuiz) return;
-  const n = Math.min(ULTRA_IDS.length, Math.max(1, Number(count) || 20));
-  const unseen = shuffle(ULTRA_IDS.filter((id) => !state.seenIds.includes(id)));
-  const seen = shuffle(ULTRA_IDS.filter((id) => state.seenIds.includes(id)));
-  const chosenIds = [...unseen, ...seen].slice(0, n);
+  const total = ULTRA_IDS.length;
+  const n = Math.min(total, Math.max(1, Number(count) || 20));
+  const seenSet = new Set(state.seenIds || []);
+  const recentList = Array.isArray(state.recentUltraIds)
+    ? state.recentUltraIds.filter((id) => ULTRA_IDS.includes(id))
+    : [];
+  const recentSet = new Set(recentList);
+
+  // 未出題かつ直近未使用 → 既出だが直近未使用 → 次周期（直近使用をリセットしてシャッフル）の優先順
+  const freshUnseen = shuffle(ULTRA_IDS.filter((id) => !seenSet.has(id) && !recentSet.has(id)));
+  const freshSeen = shuffle(ULTRA_IDS.filter((id) => seenSet.has(id) && !recentSet.has(id)));
+  const freshAll = [...freshUnseen, ...freshSeen];
+  let chosenIds;
+  let cycleWrapped = false;
+  if (freshAll.length >= n) {
+    chosenIds = freshAll.slice(0, n);
+  } else {
+    cycleWrapped = true;
+    const leftover = freshAll;
+    const leftoverSet = new Set(leftover);
+    const recycled = shuffle(ULTRA_IDS.filter((id) => !leftoverSet.has(id)));
+    chosenIds = [...leftover, ...recycled].slice(0, n);
+  }
+  const orderedIds = shuffle(chosenIds);
+
+  // 出題履歴を更新（1周完了時は新周期として今回の出題IDのみ保持）
+  state.recentUltraIds = cycleWrapped || n >= total
+    ? [...orderedIds]
+    : [...new Set([...recentList, ...orderedIds])];
+  saveState(state);
+  renderUltraBoxProgress();
+
   isLoadingQuiz = true;
   let picked;
   try {
-    const loaded = await loadQuestionsByIds(chosenIds);
+    const loaded = await loadQuestionsByIds(orderedIds);
     picked = shuffle(loaded).map((q) => shuffleQuestionChoices(q));
   } catch {
     isLoadingQuiz = false;
@@ -955,11 +1004,12 @@ async function startUltraChallenge(count = 20) {
 
 function renderSpecialtyControls() {
   const sel = document.getElementById('specialty-select');
-  if (sel && sel.options.length === 0) {
+  if (sel && sel.dataset.populated !== '1') {
     sel.innerHTML = GENRES.map((g) => {
       const cnt = GENRE_COUNTS[g.id] || 0;
       return `<option value="${g.id}">${escapeHtml(g.name)}（${cnt}問プール）</option>`;
     }).join('');
+    sel.dataset.populated = '1';
   }
   const wrap = document.getElementById('flagship-certs');
   if (!wrap) return;
@@ -2819,6 +2869,7 @@ function bindEvents() {
           passedGrades: imported.passedGrades && typeof imported.passedGrades === 'object' ? imported.passedGrades : {},
           passedCerts: imported.passedCerts && typeof imported.passedCerts === 'object' ? imported.passedCerts : {},
           recentCertIds: imported.recentCertIds && typeof imported.recentCertIds === 'object' ? imported.recentCertIds : {},
+          recentUltraIds: Array.isArray(imported.recentUltraIds) ? imported.recentUltraIds : [],
           dailyActivity: imported.dailyActivity && typeof imported.dailyActivity === 'object' ? imported.dailyActivity : {},
           bookmarks: Array.isArray(imported.bookmarks) ? imported.bookmarks : [],
           inProgressSession: imported.inProgressSession || null,
@@ -2949,7 +3000,7 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('btn-contact-copy').addEventListener('click', async () => {
+  document.getElementById('btn-contact-copy')?.addEventListener('click', async () => {
     const cat = document.getElementById('contact-category').value;
     const msg = document.getElementById('contact-message').value.trim();
     const draft = `【知験 CHIKEN お問い合わせ】\n種別: ${cat}\n\n${msg || '（内容を記入してください）'}`;
@@ -2961,7 +3012,7 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('contact-form').addEventListener('submit', async (e) => {
+  document.getElementById('contact-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const category = document.getElementById('contact-category').value;
     const contact = document.getElementById('contact-reply').value.trim();
@@ -3080,7 +3131,11 @@ function bindEvents() {
 function init() {
   applyTheme();
   updateSoundButton();
-  bindEvents();
+  try {
+    bindEvents();
+  } catch (err) {
+    console.error('bindEvents warning:', err);
+  }
   updateHeaderStats();
   renderResumeBanner();
   renderHeroDailyQuestion();

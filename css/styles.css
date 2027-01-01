@@ -3251,6 +3251,38 @@ button.cbt-dot {
   flex-shrink: 0;
 }
 
+.ultra-progress-wrap {
+  margin-top: 12px;
+  max-width: 520px;
+}
+
+.ultra-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ultra-progress-track {
+  width: 100%;
+  height: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ultra-progress-fill {
+  height: 100%;
+  background: var(--accent-stamp);
+  border-radius: 999px;
+  transition: width 240ms ease;
+}
+
 .badge-plain.is-ultra {
   background: var(--accent-stamp-soft);
   color: var(--accent-stamp);
