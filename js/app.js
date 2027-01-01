@@ -1,4 +1,4 @@
-import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101l';
+import { FIELDS, GENRES, GENRE_MAP } from '../data/genres.js?v=20270101m';
 import {
   TOTAL_QUESTIONS,
   GENRE_COUNTS,
@@ -11,13 +11,13 @@ import {
   loadQuestionsByIds,
   loadQuestionById,
   getQuestionFromCache,
-} from '../data/questions.js?v=20270101l';
-import { getQuestionSource } from '../data/references.js?v=20270101l';
-import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101l';
-import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101l';
-import { SITE_CONFIG } from '../data/config.js?v=20270101l';
-import { icon, brandEmblem } from './icons.js?v=20270101l';
-import { renderDiagram } from './diagrams.js?v=20270101l';
+} from '../data/questions.js?v=20270101m';
+import { getQuestionSource } from '../data/references.js?v=20270101m';
+import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia.js?v=20270101m';
+import { EXAM_GRADES, EXAM_GRADE_MAP, getHighestPassedGrade, generateReceiptCode } from '../data/grades.js?v=20270101m';
+import { SITE_CONFIG } from '../data/config.js?v=20270101m';
+import { icon, brandEmblem } from './icons.js?v=20270101m';
+import { renderDiagram } from './diagrams.js?v=20270101m';
 import {
   HINT_COST_1,
   HINT_COST_2,
@@ -27,9 +27,9 @@ import {
   recordQuestionResult,
   getTodayKey,
   resetState,
-} from './storage.js?v=20270101l';
-import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101l';
-import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101l';
+} from './storage.js?v=20270101m';
+import { ACHIEVEMENTS, computeGrade, computeRankTitle } from './achievements.js?v=20270101m';
+import { buildXIntentUrl, buildXShareText, generateScoreCardDataUrl } from './share.js?v=20270101m';
 
 const MODE_LABELS = {
   standard: '通常演習',
@@ -3119,14 +3119,122 @@ function bindEvents() {
     msgEl.focus();
   });
 
-  document.getElementById('btn-contact-insert-env')?.addEventListener('click', () => {
+  document.getElementById('btn-contact-insert-env')?.addEventListener('click', async () => {
     const msgEl = document.getElementById('contact-message');
-    const envBlock = `\n---\n画面幅: ${window.innerWidth}×${window.innerHeight} / テーマ: ${state.theme || 'light'}\nURL: ${window.location.href.split('?')[0]}\nUA: ${navigator.userAgent.slice(0, 120)}`;
-    if (msgEl.value.length + envBlock.length > 1500) {
+    if (!msgEl) return;
+    const ua = navigator.userAgent || '';
+    let osLabel = '不明';
+    let browserLabel = '不明';
+    let uaDataHigh = null;
+    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+      try {
+        uaDataHigh = await navigator.userAgentData.getHighEntropyValues([
+          'platform',
+          'platformVersion',
+          'fullVersionList',
+        ]);
+      } catch {
+        uaDataHigh = null;
+      }
+    }
+    const platform = uaDataHigh?.platform || navigator.userAgentData?.platform || '';
+    const platformVersion = uaDataHigh?.platformVersion || '';
+
+    if (platform === 'Windows' && platformVersion) {
+      const major = parseInt(platformVersion.split('.')[0], 10);
+      osLabel = major >= 13 ? 'Windows 11' : major >= 1 ? 'Windows 10' : 'Windows';
+    } else if (platform === 'macOS' && platformVersion) {
+      osLabel = `macOS ${platformVersion.split('.').slice(0, 2).join('.')}`.trim();
+    } else if (platform === 'Android' && platformVersion) {
+      osLabel = `Android ${platformVersion.split('.')[0]}`;
+    } else if (platform === 'Chrome OS') {
+      osLabel = 'ChromeOS';
+    } else if (/Windows NT 10\.0/.test(ua)) {
+      osLabel = 'Windows 10/11';
+    } else if (/Windows NT 6\.3/.test(ua)) {
+      osLabel = 'Windows 8.1';
+    } else if (/Windows NT 6\.1/.test(ua)) {
+      osLabel = 'Windows 7';
+    } else if (/iPhone|iPad|iPod/.test(ua)) {
+      const m = ua.match(/OS (\d+[_.]\d+)/);
+      const dev = /iPad/.test(ua) ? 'iPadOS' : 'iOS';
+      osLabel = m ? `${dev} ${m[1].replace('_', '.')}` : dev;
+    } else if (/Mac OS X (\d+[_.]\d+)/.test(ua)) {
+      osLabel = `macOS ${ua.match(/Mac OS X (\d+[_.]\d+)/)[1].replace('_', '.')}`;
+    } else if (/Android (\d+(?:\.\d+)?)/.test(ua)) {
+      osLabel = `Android ${ua.match(/Android (\d+(?:\.\d+)?)/)[1]}`;
+    } else if (/CrOS/.test(ua)) {
+      osLabel = 'ChromeOS';
+    } else if (/Linux/.test(ua)) {
+      osLabel = 'Linux';
+    }
+
+    const brands = uaDataHigh?.fullVersionList || navigator.userAgentData?.brands || [];
+    const pickBrand = (re) => brands.find((b) => re.test(b.brand));
+    const majorOf = (v) => String(v || '').split('.')[0];
+    const matchedBrand =
+      pickBrand(/Microsoft Edge/i)
+      || pickBrand(/Opera/i)
+      || pickBrand(/Brave/i)
+      || pickBrand(/Vivaldi/i)
+      || pickBrand(/Google Chrome/i)
+      || pickBrand(/^Chromium$/i);
+
+    if (matchedBrand) {
+      const cleanName = matchedBrand.brand
+        .replace(/^Google\s+/i, '')
+        .replace(/^Microsoft\s+/i, '');
+      browserLabel = `${cleanName} ${majorOf(matchedBrand.version)}`.trim();
+    } else if (/Edg\/(\d+)/.test(ua)) {
+      browserLabel = `Edge ${ua.match(/Edg\/(\d+)/)[1]}`;
+    } else if (/EdgiOS\/(\d+)/.test(ua)) {
+      browserLabel = `Edge ${ua.match(/EdgiOS\/(\d+)/)[1]}`;
+    } else if (/OPR\/(\d+)/.test(ua)) {
+      browserLabel = `Opera ${ua.match(/OPR\/(\d+)/)[1]}`;
+    } else if (/CriOS\/(\d+)/.test(ua)) {
+      browserLabel = `Chrome ${ua.match(/CriOS\/(\d+)/)[1]}`;
+    } else if (/FxiOS\/(\d+)/.test(ua)) {
+      browserLabel = `Firefox ${ua.match(/FxiOS\/(\d+)/)[1]}`;
+    } else if (/Firefox\/(\d+)/.test(ua)) {
+      browserLabel = `Firefox ${ua.match(/Firefox\/(\d+)/)[1]}`;
+    } else if (/SamsungBrowser\/(\d+)/.test(ua)) {
+      browserLabel = `Samsung Internet ${ua.match(/SamsungBrowser\/(\d+)/)[1]}`;
+    } else if (/Vivaldi\/(\d+)/.test(ua)) {
+      browserLabel = `Vivaldi ${ua.match(/Vivaldi\/(\d+)/)[1]}`;
+    } else if (/Chrome\/(\d+)/.test(ua)) {
+      browserLabel = `Chrome ${ua.match(/Chrome\/(\d+)/)[1]}`;
+    } else if (/Version\/(\d+(?:\.\d+)?).*Safari\//.test(ua)) {
+      browserLabel = `Safari ${ua.match(/Version\/(\d+(?:\.\d+)?)/)[1]}`;
+    } else if (/Safari\//.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) {
+      browserLabel = 'Safari';
+    }
+
+    let tz = '不明';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '不明';
+    } catch {
+      // ignore
+    }
+    const lang = navigator.language || '不明';
+    const cleanUrl = window.location.href.split('#')[0].split('?')[0];
+    const envBlock = [
+      '--- 自動取得した環境情報 ---',
+      '',
+      `OS: ${osLabel}`,
+      `ブラウザ: ${browserLabel}`,
+      `表示領域: ${window.innerWidth}×${window.innerHeight}`,
+      `テーマ: ${state.theme || 'light'}`,
+      `言語: ${lang}`,
+      `タイムゾーン: ${tz}`,
+      `URL: ${cleanUrl}`,
+    ].join('\n');
+
+    const sep = msgEl.value.trim() ? '\n\n' : '';
+    if (msgEl.value.trimEnd().length + sep.length + envBlock.length > 1500) {
       showToast('文字数上限（1,500文字）を超えるため追記できません。');
       return;
     }
-    msgEl.value = `${msgEl.value.trimEnd()}${envBlock}`;
+    msgEl.value = `${msgEl.value.trimEnd()}${sep}${envBlock}`;
     updateContactCharCounter();
     saveContactDraft();
     showToast('端末環境情報を本文末尾に追記しました。');

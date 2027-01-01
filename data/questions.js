@@ -9,7 +9,7 @@ import {
   ID_TO_GENRE,
   IDS_BY_DIFF,
   ULTRA_IDS,
-} from './question-meta.js?v=20270101l';
+} from './question-meta.js?v=20270101m';
 
 export {
   TOTAL_QUESTIONS,
@@ -31,7 +31,7 @@ export async function loadGenreQuestions(genreId) {
   if (genreCache.has(genreId)) return genreCache.get(genreId);
   if (inflight.has(genreId)) return inflight.get(genreId);
 
-  const p = import(`./by-genre/${genreId}.js?v=20270101l`)
+  const p = import(`./by-genre/${genreId}.js?v=20270101m`)
     .then((mod) => {
       const list = Array.isArray(mod.QUESTIONS) ? mod.QUESTIONS : [];
       genreCache.set(genreId, list);
