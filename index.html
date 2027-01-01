@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=20270101h">
+  <link rel="stylesheet" href="./css/styles.css?v=20270101i">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "423bd113d54a480db0ab9e505104273a"}'></script>
 </head>
@@ -707,54 +707,134 @@
     </section>
 
     <section class="view" id="view-contact" aria-label="お問い合わせ" hidden>
-      <div class="container doc-shell">
-        <h2 class="page-title">お問い合わせ</h2>
-        <p class="doc-lead">問題の誤り・新ジャンル要望・不具合報告を受け付ける窓口です。</p>
-
-        <div class="notice-box">
-          <strong>スパム対策・セキュリティ構成</strong>
-          <p>このフォームは <strong>Cloudflare Turnstile（ロボット確認）</strong> と <strong>Cloudflare Workers（サーバー側検証・連続送信ブロック）</strong> で保護されています。通知先の Discord Webhook URL はサーバー側の暗号化シークレットに隠されており、公開コードからは一切見えません。</p>
+      <div class="container contact-shell">
+        <div class="contact-hero-head">
+          <h2 class="page-title">サポート・お問い合わせ窓口</h2>
+          <p class="doc-lead">問題の誤り・法改正や最新情報の指摘・新ジャンル要望・不具合報告を受け付けています。</p>
         </div>
 
-        <div class="contact-card">
-          <form class="contact-form" id="contact-form" novalidate>
-            <div class="form-row">
-              <label for="contact-category" class="form-label">お問い合わせ種別</label>
-              <select id="contact-category" class="form-input">
-                <option>問題の誤り・解説の指摘</option>
-                <option>新ジャンル・問題のリクエスト</option>
-                <option>不具合・表示崩れの報告</option>
-                <option>その他</option>
-              </select>
+        <ol class="contact-steps" aria-label="送信手順">
+          <li class="contact-step"><span class="step-num">1</span><span>種別・内容を入力（問題ID検索対応）</span></li>
+          <li class="contact-step"><span class="step-num">2</span><span>ロボット確認（Turnstile）を完了</span></li>
+          <li class="contact-step"><span class="step-num">3</span><span>暗号化送信・受付控え番号を発行</span></li>
+        </ol>
+
+        <div class="contact-layout">
+          <div class="contact-main-col">
+            <div class="contact-card">
+              <form class="contact-form" id="contact-form" novalidate>
+                <div class="form-row">
+                  <label for="contact-category" class="form-label">お問い合わせ種別</label>
+                  <select id="contact-category" class="form-input">
+                    <option>問題の誤り・解説の指摘</option>
+                    <option>新ジャンル・問題のリクエスト</option>
+                    <option>不具合・表示崩れの報告</option>
+                    <option>その他</option>
+                  </select>
+                </div>
+
+                <div class="contact-helper-box">
+                  <div class="qid-lookup-row">
+                    <label for="contact-qid-input" class="form-label">問題IDから確認・挿入（任意）</label>
+                    <div class="qid-lookup-controls">
+                      <input type="text" id="contact-qid-input" class="form-input" placeholder="例: ult-01, dis-01, vis-04" maxlength="20">
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-contact-qid-lookup">問題を確認</button>
+                    </div>
+                  </div>
+                  <div class="qid-preview" id="contact-qid-preview" hidden></div>
+
+                  <div class="contact-quick-tools">
+                    <button type="button" class="btn btn-outline-sm" id="btn-contact-insert-tpl">種別テンプレートを挿入</button>
+                    <button type="button" class="btn btn-outline-sm" id="btn-contact-insert-env">端末環境を追記</button>
+                    <span class="contact-draft-state" id="contact-draft-state">下書き自動保存: オン</span>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label for="contact-reply" class="form-label">返信先（任意・メールアドレスやXのID）</label>
+                  <input type="text" id="contact-reply" class="form-input" maxlength="120" placeholder="例: @your_id（返信不要なら空欄でOK）">
+                </div>
+
+                <div class="form-row">
+                  <div class="form-label-row">
+                    <label for="contact-message" class="form-label">内容（5文字以上・1,500文字以内）</label>
+                    <span class="char-counter" id="contact-char-counter">0 / 1,500</span>
+                  </div>
+                  <textarea id="contact-message" class="form-input" rows="6" maxlength="1500" placeholder="問題の指摘やご要望を具体的にご記入ください。" required></textarea>
+                </div>
+
+                <!-- Bot対策ハニーポット（人間には非表示） -->
+                <div class="hp-field" aria-hidden="true">
+                  <label for="contact-website">Website</label>
+                  <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="form-row turnstile-row">
+                  <div id="turnstile-widget"></div>
+                </div>
+
+                <div class="contact-status" id="contact-status" hidden role="status"></div>
+
+                <div class="contact-receipt" id="contact-receipt" hidden>
+                  <div class="receipt-head">
+                    <strong>送信を受け付けました（控え）</strong>
+                    <span class="receipt-code" id="receipt-code-text">CKI-</span>
+                  </div>
+                  <p class="receipt-meta" id="receipt-meta-text"></p>
+                  <button type="button" class="btn btn-outline-sm" id="btn-copy-receipt">控えをコピー</button>
+                </div>
+
+                <div class="contact-submit-row">
+                  <button type="submit" class="btn btn-primary" id="btn-contact-submit">安全に送信する</button>
+                  <button type="button" class="btn btn-secondary" id="btn-contact-copy">下書きをコピー</button>
+                  <button type="button" class="btn btn-text" id="btn-contact-clear">入力をクリア</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <aside class="contact-side-col">
+            <div class="contact-side-card">
+              <h3>セキュリティと保護設計</h3>
+              <p class="side-desc">メールアプリ起動（mailto:）ではなく暗号化Worker経由で送信することで、メールアドレスの露出・情報の抜け漏れ・スパム連打を防いでいます。</p>
+              <dl class="security-grid">
+                <div><dt>人間確認</dt><dd>Cloudflare Turnstile</dd></div>
+                <div><dt>サーバー検証</dt><dd>Workers（常時検証）</dd></div>
+                <div><dt>連続送信制御</dt><dd>3件 / 10分 上限</dd></div>
+                <div><dt>通知先管理</dt><dd>暗号化Secret秘匿</dd></div>
+              </dl>
             </div>
 
-            <div class="form-row">
-              <label for="contact-reply" class="form-label">返信先（任意・メールアドレスやXのID）</label>
-              <input type="text" id="contact-reply" class="form-input" maxlength="120" placeholder="例: @your_id（不要なら空欄でOK）">
+            <div class="contact-side-card">
+              <h3>送信前のよくある質問</h3>
+              <div class="contact-faq">
+                <details>
+                  <summary>記録やKPを別端末へ移せますか？</summary>
+                  <p>「成績・実績」の「記録をJSON書き出し」からバックアップを保存し、別端末で「記録を読み込む」を選ぶと移行できます。</p>
+                </details>
+                <details>
+                  <summary>問題の誤りや古い法改正を見つけたら？</summary>
+                  <p>問題文や結果画面の「誤りを報告」を押すか、左の「問題IDから確認・挿入」にIDを入れてご連絡ください。</p>
+                </details>
+                <details>
+                  <summary>広告・課金はありますか？</summary>
+                  <p>全機能を無料で公開しています。広告配信機能は現在実装未定です。</p>
+                </details>
+                <details>
+                  <summary>級位認定は公的資格ですか？</summary>
+                  <p>いいえ。「知験」の5級〜特級・専門認定は当サイト独自の学習指標であり、公的資格や既存検定団体とは関係ありません。</p>
+                </details>
+                <details>
+                  <summary>返信は必ず届きますか？</summary>
+                  <p>運営の個人対応のため個別返信をお約束できない場合がありますが、ご指摘いただいた誤り・不具合は優先して確認・修正します。</p>
+                </details>
+              </div>
+              <div class="side-links">
+                <button type="button" class="btn btn-outline-sm" data-nav="privacy">プライバシーポリシー</button>
+                <button type="button" class="btn btn-outline-sm" data-nav="terms">利用規約</button>
+              </div>
             </div>
-
-            <div class="form-row">
-              <label for="contact-message" class="form-label">内容（5文字以上・1,500文字以内）</label>
-              <textarea id="contact-message" class="form-input" rows="5" maxlength="1500" placeholder="例：マルウェア問題ID mal-03 の解説について…" required></textarea>
-            </div>
-
-            <!-- Bot対策ハニーポット（人間には非表示） -->
-            <div class="hp-field" aria-hidden="true">
-              <label for="contact-website">Website</label>
-              <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
-            </div>
-
-            <div class="form-row turnstile-row">
-              <div id="turnstile-widget"></div>
-            </div>
-
-            <div class="contact-status" id="contact-status" hidden role="status"></div>
-
-            <div class="contact-submit-row">
-              <button type="submit" class="btn btn-primary" id="btn-contact-submit">安全に送信する</button>
-              <button type="button" class="btn btn-secondary" id="btn-contact-copy">下書きをコピー</button>
-            </div>
-          </form>
+          </aside>
         </div>
       </div>
     </section>
@@ -820,6 +900,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=20270101g"></script>
+  <script type="module" src="./js/app.js?v=20270101i"></script>
 </body>
 </html>

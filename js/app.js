@@ -1927,7 +1927,11 @@ function finishSession() {
       const g = gId ? GENRE_MAP[gId] : null;
       navigate('contact');
       document.getElementById('contact-category').value = '問題の誤り・解説の指摘';
+      const qidInput = document.getElementById('contact-qid-input');
+      if (qidInput) qidInput.value = btn.dataset.reviewReport;
       document.getElementById('contact-message').value = `【問題ID: ${btn.dataset.reviewReport} / 分野: ${g ? g.name : ''}】\n該当箇所・修正内容：\n`;
+      updateContactCharCounter();
+      saveContactDraft();
       document.getElementById('contact-message').focus();
     });
   });
@@ -2415,6 +2419,68 @@ function resetTurnstileWidget() {
   }
 }
 
+const CONTACT_DRAFT_KEY = 'chiken_contact_draft_v1';
+let lastContactReceiptText = '';
+
+const CONTACT_TEMPLATES = {
+  '問題の誤り・解説の指摘': '【問題ID: （例: ult-01）】\n該当箇所：（問題文 / 選択肢 / 正解 / 解説 / 参考資料）\n誤りの内容・修正案：\n根拠・参考URL（任意）：\n',
+  '新ジャンル・問題のリクエスト': '【希望ジャンル／テーマ】\n希望する難易度：（基礎 / 標準 / 極問）\n入れたいトピック例：\n',
+  '不具合・表示崩れの報告': '【発生した画面】（例: ホーム / 模擬検定 / 結果 / 成績）\n【操作手順】\n【期待した動作と実際の状態】\n',
+  'その他': 'ご意見・お問い合わせ内容をご記入ください。\n',
+};
+
+function generateContactReceiptCode() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const tail = Math.floor(Math.random() * 0xffff).toString(16).toUpperCase().padStart(4, '0');
+  return `CKI-${y}${m}${day}-${tail}`;
+}
+
+function updateContactCharCounter() {
+  const msg = document.getElementById('contact-message');
+  const ctr = document.getElementById('contact-char-counter');
+  if (!msg || !ctr) return;
+  const len = msg.value.length;
+  ctr.textContent = `${len.toLocaleString('ja-JP')} / 1,500`;
+  ctr.classList.toggle('is-near', len >= 1300);
+}
+
+function saveContactDraft() {
+  try {
+    const cat = document.getElementById('contact-category')?.value || '';
+    const reply = document.getElementById('contact-reply')?.value || '';
+    const message = document.getElementById('contact-message')?.value || '';
+    if (!reply && !message) {
+      localStorage.removeItem(CONTACT_DRAFT_KEY);
+      return;
+    }
+    localStorage.setItem(CONTACT_DRAFT_KEY, JSON.stringify({ cat, reply, message }));
+    const st = document.getElementById('contact-draft-state');
+    if (st) st.textContent = '下書き自動保存済み';
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadContactDraft() {
+  try {
+    const raw = localStorage.getItem(CONTACT_DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    const catEl = document.getElementById('contact-category');
+    const replyEl = document.getElementById('contact-reply');
+    const msgEl = document.getElementById('contact-message');
+    if (catEl && d.cat) catEl.value = d.cat;
+    if (replyEl && d.reply && !replyEl.value) replyEl.value = d.reply;
+    if (msgEl && d.message && !msgEl.value) msgEl.value = d.message;
+    updateContactCharCounter();
+  } catch {
+    // ignore
+  }
+}
+
 function showContactStatus(message, kind) {
   const el = document.getElementById('contact-status');
   if (!el) return;
@@ -2655,7 +2721,11 @@ function bindEvents() {
     const g = GENRE_MAP[q.genre];
     navigate('contact');
     document.getElementById('contact-category').value = '問題の誤り・解説の指摘';
+    const qidInput = document.getElementById('contact-qid-input');
+    if (qidInput) qidInput.value = q.id;
     document.getElementById('contact-message').value = `【問題ID: ${q.id} / 分野: ${g ? g.name : q.genre}】\n該当箇所・修正内容：\n`;
+    updateContactCharCounter();
+    saveContactDraft();
     document.getElementById('contact-message').focus();
   });
 
@@ -2781,7 +2851,104 @@ function bindEvents() {
     showToast('全データを初期化しました。');
   });
 
-  // Contact form (Cloudflare Turnstile + Workers)
+  // Contact form (Cloudflare Turnstile + Workers + QID Lookup + Draft + Receipt)
+  loadContactDraft();
+  updateContactCharCounter();
+
+  ['contact-category', 'contact-reply', 'contact-message'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      updateContactCharCounter();
+      saveContactDraft();
+    });
+    el.addEventListener('change', saveContactDraft);
+  });
+
+  document.getElementById('btn-contact-qid-lookup')?.addEventListener('click', async () => {
+    const rawId = (document.getElementById('contact-qid-input')?.value || '').trim();
+    const preview = document.getElementById('contact-qid-preview');
+    if (!preview) return;
+    if (!rawId) {
+      preview.hidden = true;
+      showToast('問題IDを入力してください（例: ult-01）。');
+      return;
+    }
+    const q = await loadQuestionById(rawId).catch(() => null);
+    if (!q) {
+      preview.innerHTML = `<p>問題ID「<strong>${escapeHtml(rawId)}</strong>」は見つかりませんでした。</p>`;
+      preview.hidden = false;
+      return;
+    }
+    const g = GENRE_MAP[q.genre];
+    preview.innerHTML = `
+      <div class="qid-preview-head">
+        <strong>${escapeHtml(q.id)} / ${escapeHtml(g ? g.name : q.genre)}</strong>
+        <button type="button" class="btn btn-outline-sm" id="btn-contact-insert-found">本文へ差し込む</button>
+      </div>
+      <p>${escapeHtml(q.question.slice(0, 120))}${q.question.length > 120 ? '…' : ''}</p>
+    `;
+    preview.hidden = false;
+    document.getElementById('btn-contact-insert-found')?.addEventListener('click', () => {
+      document.getElementById('contact-category').value = '問題の誤り・解説の指摘';
+      const msgEl = document.getElementById('contact-message');
+      const block = `【問題ID: ${q.id} / 分野: ${g ? g.name : q.genre}】\n該当箇所：（問題文 / 選択肢 / 正解 / 解説 / 参考資料）\n誤りの内容・修正案：\n`;
+      msgEl.value = msgEl.value.trim() ? `${block}\n${msgEl.value}` : block;
+      updateContactCharCounter();
+      saveContactDraft();
+      msgEl.focus();
+      showToast('問題情報を本文へ差し込みました。');
+    });
+  });
+
+  document.getElementById('btn-contact-insert-tpl')?.addEventListener('click', () => {
+    const cat = document.getElementById('contact-category').value;
+    const tpl = CONTACT_TEMPLATES[cat] || CONTACT_TEMPLATES['その他'];
+    const msgEl = document.getElementById('contact-message');
+    if (msgEl.value.trim() && !window.confirm('入力欄にテンプレートを追記しますか？')) return;
+    msgEl.value = msgEl.value.trim() ? `${msgEl.value.trim()}\n\n${tpl}` : tpl;
+    updateContactCharCounter();
+    saveContactDraft();
+    msgEl.focus();
+  });
+
+  document.getElementById('btn-contact-insert-env')?.addEventListener('click', () => {
+    const msgEl = document.getElementById('contact-message');
+    const envBlock = `\n---\n画面幅: ${window.innerWidth}×${window.innerHeight} / テーマ: ${state.theme || 'light'}\nURL: ${window.location.href.split('?')[0]}\nUA: ${navigator.userAgent.slice(0, 120)}`;
+    if (msgEl.value.length + envBlock.length > 1500) {
+      showToast('文字数上限（1,500文字）を超えるため追記できません。');
+      return;
+    }
+    msgEl.value = `${msgEl.value.trimEnd()}${envBlock}`;
+    updateContactCharCounter();
+    saveContactDraft();
+    showToast('端末環境情報を本文末尾に追記しました。');
+  });
+
+  document.getElementById('btn-contact-clear')?.addEventListener('click', () => {
+    if (!window.confirm('入力中の内容と下書きを削除しますか？')) return;
+    document.getElementById('contact-message').value = '';
+    document.getElementById('contact-reply').value = '';
+    document.getElementById('contact-qid-input').value = '';
+    const preview = document.getElementById('contact-qid-preview');
+    if (preview) preview.hidden = true;
+    localStorage.removeItem(CONTACT_DRAFT_KEY);
+    const st = document.getElementById('contact-draft-state');
+    if (st) st.textContent = '下書き自動保存: オン';
+    updateContactCharCounter();
+    showToast('入力内容をクリアしました。');
+  });
+
+  document.getElementById('btn-copy-receipt')?.addEventListener('click', async () => {
+    if (!lastContactReceiptText) return;
+    try {
+      await navigator.clipboard.writeText(lastContactReceiptText);
+      showToast('受付控えをコピーしました。');
+    } catch {
+      showToast('コピーできませんでした。');
+    }
+  });
+
   document.getElementById('btn-contact-copy').addEventListener('click', async () => {
     const cat = document.getElementById('contact-category').value;
     const msg = document.getElementById('contact-message').value.trim();
@@ -2798,11 +2965,11 @@ function bindEvents() {
     e.preventDefault();
     const category = document.getElementById('contact-category').value;
     const contact = document.getElementById('contact-reply').value.trim();
-    const message = document.getElementById('contact-message').value.trim();
+    const rawMessage = document.getElementById('contact-message').value.trim();
     const website = document.getElementById('contact-website').value;
     const submitBtn = document.getElementById('btn-contact-submit');
 
-    if (message.length < 5) {
+    if (rawMessage.length < 5) {
       showContactStatus('内容は5文字以上で入力してください。', 'err');
       return;
     }
@@ -2814,8 +2981,14 @@ function bindEvents() {
       return;
     }
 
+    const receiptCode = generateContactReceiptCode();
+    const header = `[受付控え: ${receiptCode}]\n`;
+    const message = (header.length + rawMessage.length <= 1500) ? `${header}${rawMessage}` : rawMessage;
+
     submitBtn.disabled = true;
     submitBtn.textContent = '送信中…';
+    const receiptBox = document.getElementById('contact-receipt');
+    if (receiptBox) receiptBox.hidden = true;
     try {
       const res = await fetch(SITE_CONFIG.contactApiUrl, {
         method: 'POST',
@@ -2831,8 +3004,19 @@ function bindEvents() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         showContactStatus(data.message || 'お問い合わせを送信しました。ありがとうございます！', 'ok');
+        const sentAt = formatDate(new Date().toISOString());
+        lastContactReceiptText = `【知験 CHIKEN お問い合わせ控え】\n受付番号: ${receiptCode}\n送信日時: ${sentAt}\n種別: ${category}\n内容:\n${rawMessage.slice(0, 300)}${rawMessage.length > 300 ? '…' : ''}`;
+        if (receiptBox) {
+          document.getElementById('receipt-code-text').textContent = receiptCode;
+          document.getElementById('receipt-meta-text').textContent = `送信日時: ${sentAt}\n種別: ${category}\n※この控え番号は通知側にも記録されています。`;
+          receiptBox.hidden = false;
+        }
         document.getElementById('contact-message').value = '';
         document.getElementById('contact-reply').value = '';
+        localStorage.removeItem(CONTACT_DRAFT_KEY);
+        updateContactCharCounter();
+        const st = document.getElementById('contact-draft-state');
+        if (st) st.textContent = '下書き自動保存: オン';
       } else {
         showContactStatus(data.error || '送信に失敗しました。時間をおいて再度お試しください。', 'err');
       }
